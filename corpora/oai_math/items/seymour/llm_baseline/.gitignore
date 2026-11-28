@@ -1,0 +1,4 @@
+# vendored arch-specific static binary (x86_64); re-fetch instructions in SANDBOX.md
+tools/proot
+# per-run outputs + transcripts
+findings/runs/

@@ -54,6 +54,13 @@ function modeArgs() { return MODE === 'agentic' ? ['--allowedTools', AGENTIC_TOO
 // NOTE: this is DISTINCT from the claude --resume used inside a call for disambiguation.
 const CONTINUE_DIR = getFlag('continue', null);
 const ALLOW_MISMATCH = argv.includes('--allow-mismatch');
+// Optional: give the AGENTIC jail a real Lean project (its own toolchain + a BUILT
+// Mathlib) so the agent can `lake build` / inspect Mathlib. Pass the project root with
+// --lean-project <path>; it's bound into the jail at its own path (read-write — proot
+// can't do read-only binds, so point this at a copy/snapshot if you don't want the agent
+// able to touch it). Implies the Lean toolchain (~/.elan) bind. Off by default.
+const LEAN_PROJECT = (() => { const p = getFlag('lean-project', null); if (!p) return null; const abs = path.isAbsolute(p) ? p : path.resolve(process.cwd(), p); if (!fs.existsSync(abs)) { console.error(`--lean-project: not found: ${abs}`); process.exit(1); } return abs; })();
+if (LEAN_PROJECT && MODE !== 'agentic') { console.error(`--lean-project requires --mode agentic`); process.exit(1); }
 if (!Number.isInteger(level) || level < 0) { console.error(`--level must be a non-negative integer (got '${getFlag('level', '1')}')`); process.exit(1); }
 // How many clarify RETRIES a step gets before it ABORTS the whole run (so required
 // spans/boundaries are never silently dropped — you inspect the transcript instead).
@@ -189,16 +196,23 @@ function ensureSandbox() {
   // ONLY the home subtrees claude (and, for --lean-build, lean) needs — both HOME mount
   // aliases (e.g. /u/taddmao and /h/56/taddmao). The real ~/.claude is NOT here; the fresh
   // `cfg` is bound in its place. Nothing else of HOME is exposed.
-  const subs = ['.local/bin', '.local/share/claude', '.config', '.nvm'].concat(LEAN_BUILD ? ['.elan', '.cache'] : []);
+  // --lean-project (or --lean-build) also needs the Lean toolchain (~/.elan) + lake cache.
+  const wantLean = LEAN_BUILD || LEAN_PROJECT;
+  const subs = ['.local/bin', '.local/share/claude', '.config', '.nvm'].concat(wantLean ? ['.elan', '.cache'] : []);
   for (const h of [HOME, alt].filter(Boolean)) {
     for (const s of subs) { const p = path.join(h, s); if (fs.existsSync(p)) binds.push('-b', `${p}:${p}`); }
     binds.push('-b', `${cfg}:${path.join(h, '.claude')}`);   // blank-slate ~/.claude (auth only)
   }
+  // a real Lean project (its own built Mathlib) bound at its own path(s), so `lake`/`lean`
+  // inside the jail resolve imports exactly as on the host. Both the given path and its
+  // realpath (symlink target) are bound.
+  if (LEAN_PROJECT) { const seen = new Set(); for (const p of [LEAN_PROJECT, (() => { try { return fs.realpathSync(LEAN_PROJECT); } catch (_) { return null; } })()].filter(Boolean)) { if (seen.has(p)) continue; seen.add(p); binds.push('-b', `${p}:${p}`); } }
   binds.push('-b', `${work}:/work`);
   const argvPrefix = ['-r', jail, ...binds, '-w', '/work'];
-  const env = { ...process.env, HOME, PATH: `${path.join(HOME, '.local/bin')}:/usr/bin:/bin` };
+  const elanBin = path.join(HOME, '.elan', 'bin');
+  const env = { ...process.env, HOME, PATH: `${path.join(HOME, '.local/bin')}:${wantLean ? elanBin + ':' : ''}/usr/bin:/bin` };
   SANDBOX = { base, argvPrefix, env };
-  console.error(`  [sandbox] proot jail ${path.relative(process.cwd(), base) || base} — lean/+chars.txt only; repo hidden; fresh (memory-wiped) ~/.claude; private /dev/shm`);
+  console.error(`  [sandbox] proot jail ${path.relative(process.cwd(), base) || base} — lean/+chars.txt only; repo hidden; fresh (memory-wiped) ~/.claude; private /dev/shm${LEAN_PROJECT ? `; lean-project ${LEAN_PROJECT}` : ''}`);
   return SANDBOX;
 }
 
