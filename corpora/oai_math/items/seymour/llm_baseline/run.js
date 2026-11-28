@@ -207,7 +207,10 @@ function ensureSandbox() {
   // jailed agent gets a blank-slate config: it can authenticate but has no memory.
   for (const f of ['.credentials.json', 'settings.json']) { const src = path.join(HOME, '.claude', f); if (fs.existsSync(src)) { fs.copyFileSync(src, path.join(cfg, f)); try { fs.chmodSync(path.join(cfg, f), 0o600); } catch (_) {} } }
   const binds = [];
-  for (const [src, dst] of [['/usr', '/usr'], ['/usr/bin', '/bin'], ['/lib', '/lib'], ['/lib64', '/lib64'], ['/etc', '/etc'], ['/dev', '/dev'], ['/proc', '/proc']]) if (fs.existsSync(src)) binds.push('-b', `${src}:${dst}`);
+  // /run/systemd/resolve: /etc/resolv.conf is usually a symlink into it; without it DNS
+  // fails inside the jail (EAI_AGAIN) and claude can't reach the API. (On non-systemd-
+  // resolved hosts it's absent and /etc/resolv.conf is a real file under the /etc bind.)
+  for (const [src, dst] of [['/usr', '/usr'], ['/usr/bin', '/bin'], ['/lib', '/lib'], ['/lib64', '/lib64'], ['/etc', '/etc'], ['/dev', '/dev'], ['/proc', '/proc'], ['/run/systemd/resolve', '/run/systemd/resolve']]) if (fs.existsSync(src)) binds.push('-b', `${src}:${dst}`);
   binds.push('-b', `${shm}:/dev/shm`);   // private empty shared-memory (overrides /dev/shm; no cross-process leak)
   binds.push('-b', `${jtmp}:/tmp`);
   // ONLY the home subtrees claude (and, for --lean-build, lean) needs — both HOME mount
