@@ -151,6 +151,20 @@ def render(d, path, show):
     lines += [sep, "",
               col("user", "❯ PROMPT") + col("meta", "  — verbatim, exactly what the LLM was asked")]
     lines += fold_prompt(d.get("prompt", "") or "(none)", show)
+    # AGENTIC STEPS: the actual tool-by-tool trace (stream-json). Shown by default — this
+    # is the evidence the agent explored (each tool_use + its result + any interim text).
+    steps = d.get("steps") or []
+    if steps:
+        ntool = sum(1 for s in steps if s.get("kind") == "tool")
+        lines += ["", col("tool", f"⚙ AGENTIC STEPS  — {ntool} tool call(s)" + (f", {d.get('num_turns')} turns" if d.get("num_turns") is not None else ""))]
+        for s in steps:
+            k = s.get("kind")
+            if k == "tool":
+                lines.append(col("tool", f"  → {s.get('name', '?')}  ") + col("meta", s.get("input", "")))
+            elif k == "result":
+                lines.append(col("meta", f"     ↳ {s.get('text', '')}"))
+            elif k == "text":
+                lines.append(col("assistant", f"  💬 {s.get('text', '')}"))
     lines += ["", col("assistant", "● REPLY") + col("meta", "  — verbatim, the model's final output")]
     for ln in (d.get("reply", "") or "(none)").split("\n"):
         lines.append(col("assistant", "  " + ln))

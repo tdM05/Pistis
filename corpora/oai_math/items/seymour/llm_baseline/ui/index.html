@@ -24,7 +24,9 @@
 <body>
 <header>
   <div class="brand">naive baseline</div>
-  <label class="levelpick" title="which LLM run to view">level <select id="levelSel" class="btn"></select></label>
+  <label class="levelpick" title="which run folder to view (determines mode + model)">run <select id="runSel" class="btn"></select></label>
+  <span id="runInfo" class="runinfo" title="mode + model of the selected run"></span>
+  <label class="levelpick" title="which deepening level within the run">level <select id="levelSel" class="btn"></select></label>
   <button id="mkbox" class="btn" disabled>+ box <kbd>n</kbd></button>
   <button id="mkimplicit" class="btn" title="add an implicit (no-span) box under the current level — e.g. a missing ∧">+ ∅ implicit</button>
   <button id="extendbox" class="btn" disabled>+ add to current <kbd>e</kbd></button>

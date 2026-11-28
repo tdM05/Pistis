@@ -323,3 +323,8 @@ body.resizingv{cursor:row-resize;user-select:none;}
 header { position:relative; z-index:500; }
 .levelpick { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); position:relative; z-index:600; }
 .levelpick select { padding:3px 6px; position:relative; z-index:600; }
+/* mode+model badge: color-codes the selected run so agentic vs headless is unmistakable */
+.runinfo { font:600 11px/1 -apple-system,system-ui,sans-serif; letter-spacing:.3px; padding:3px 7px; border-radius:4px; white-space:nowrap; }
+.runinfo:empty { display:none; }
+.runinfo.agentic { background:#7c3aed22; color:#a78bfa; border:1px solid #7c3aed55; }
+.runinfo.headless { background:#2563eb22; color:#60a5fa; border:1px solid #2563eb55; }

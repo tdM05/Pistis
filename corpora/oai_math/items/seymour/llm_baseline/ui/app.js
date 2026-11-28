@@ -1498,7 +1498,8 @@ let ALL_STATS_FOR=null;   // cache the level we last summarized "all" against
 async function renderAllTab(){ const host=$('folView'); if(!host) return; host.innerHTML='';
   const title=$('rightFolTitle'); if(title) title.textContent='all levels · stats';
   const note=document.createElement('div'); note.className='folnone'; note.textContent='summarizing all levels…'; host.appendChild(note);
-  let levels=[]; try{ levels=await fetch('/levels').then((r)=>r.ok?r.json():[]); }catch(_){}
+  let levels=currentLevels();   // this run's levels (or the global fallback below)
+  if(!levels){ try{ levels=await fetch('/levels').then((r)=>r.ok?r.json():[]); }catch(_){ levels=[]; } }
   const rows=[];
   for(const L of levels){ const t=await fetchTreeForLevel(L); if(t) rows.push({L, ...countLeaves(t)}); }
   if(RTAB!=='all') return;   // tab changed while loading
@@ -1983,7 +1984,7 @@ function updateUndoUI(){ const u=$('undoBtn'), r=$('redoBtn'); if(u) u.disabled=
 
 /* ───────────────── save ───────────────── */
 let _t=null; function markDirty(){dirty=true;simplifyAllPieces();histPush();clearTimeout(_t);_t=setTimeout(save,600);}
-async function save(manual){ try{ const r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ROOT)});
+async function save(manual){ try{ const r=await fetch('/save?'+treeQS(CUR_LEVEL),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ROOT)});
   if(!r.ok)throw new Error('HTTP '+r.status); dirty=false; $('status').textContent=manual===true?'saved ✓':'autosaved'; setTimeout(()=>{if(!dirty)$('status').textContent='';},900);
 }catch(e){flash('save failed: '+e.message);} }
 
@@ -2036,7 +2037,7 @@ function toggleFolPin(){ if(FOL_PIN) FOL_PIN=null; else { if(levelId==='root'){ 
 async function reloadTree(){
   if(dirty && !confirm('Discard unsaved UI changes and reload tree.json from disk?')) return;
   clearTimeout(_t);   // cancel a pending autosave
-  let t; try{ t=await fetch('../tree.json?level='+CUR_LEVEL,{cache:'no-store'}).then((r)=>r.ok?r.json():null); }
+  let t; try{ t=await fetch('../tree.json?'+treeQS(CUR_LEVEL),{cache:'no-store'}).then((r)=>r.ok?r.json():null); }
   catch(e){ flash('reload failed: '+e.message); return; }
   if(!(t&&t.children)){ flash('reload failed: could not read tree.json'); return; }
   ROOT=t; idCounter=1; walk(ROOT,(n)=>{const m=/^b(\d+)$/.exec(n.id||'');if(m)idCounter=Math.max(idCounter,+m[1]+1);});
@@ -2050,28 +2051,53 @@ async function reloadTree(){
 }
 
 /* ───────────────── init ───────────────── */
-// BASELINE: each LLM run's segmentation lives in tree.level{N}.json; the server
-// serves the chosen one at /tree.json?level=N. The header dropdown switches runs
-// (no restart). This is the ONLY addition over the original UI.
+// BASELINE: each run lives in findings/runs/<id>/ (level{N}.json + its own transcripts
+// + state.json with model/mode). The header RUN dropdown picks the folder — that choice
+// determines mode (agentic/headless) + model — and the LEVEL dropdown picks a deepening
+// level within it. The server serves /tree.json?run=<id>&level=N. With no run folders it
+// falls back to the top-level findings/tree.level{N}.json (run omitted).
 let CUR_LEVEL=0;
+let CUR_RUN='';   // selected run id; '' = top-level findings/ fallback (no runs/ yet)
+let RUNS=[];      // cached /runs metadata (newest first)
 let BASEDIR='';   // absolute llm_baseline dir (from the served tree) → cwd-independent view cmd
-async function fetchTreeForLevel(n){ try{ return await fetch('../tree.json?level='+n,{cache:'no-store'}).then((r)=>r.ok?r.json():null); }catch(_){ return null; } }
+function treeQS(n){ return 'level='+n+(CUR_RUN?'&run='+encodeURIComponent(CUR_RUN):''); }
+function currentLevels(){ const r=RUNS.find((x)=>x.id===CUR_RUN); return (r&&r.levels&&r.levels.length)?r.levels:null; }
+async function fetchTreeForLevel(n){ try{ return await fetch('../tree.json?'+treeQS(n),{cache:'no-store'}).then((r)=>r.ok?r.json():null); }catch(_){ return null; } }
+function runLabel(r){ const when=r.when?String(r.when).replace('T',' ').slice(0,16):''; return [r.mode||'?', r.model||'?', when].filter(Boolean).join(' · '); }
+function updateRunInfo(meta){ const el=$('runInfo'); if(!el) return; const r=meta||RUNS.find((x)=>x.id===CUR_RUN);
+  if(!r||!r.mode){ el.textContent=''; el.className='runinfo'; return; }
+  el.textContent=(r.mode||'?').toUpperCase()+' · '+(r.model||'?')+(r.leanBuild?' · lean-build':'');
+  el.className='runinfo '+(r.mode==='agentic'?'agentic':'headless'); }
 function adoptTree(t){ BASEDIR=(t&&t._basedir)||BASEDIR; ROOT=(t&&t.children)?t:{id:'root',pieces:[],children:[]};
+  if(t&&t._run) updateRunInfo(t._run);   // server-attached run meta is authoritative
   idCounter=1; levelId='root'; selId=null; FOL_PIN=null;
   walk(ROOT,(n)=>{const m=/^b(\d+)$/.exec(n.id||'');if(m)idCounter=Math.max(idCounter,+m[1]+1);}); }
 async function switchLevel(n){ CUR_LEVEL=n; adoptTree(await fetchTreeForLevel(n)); histInit(); dirty=false; refreshAll(); flash('level '+n); }
-async function populateLevels(){ let levels=[]; try{ levels=await fetch('/levels').then((r)=>r.ok?r.json():[]); }catch(_){}
-  if(!levels.length) levels=[CUR_LEVEL]; const sel=$('levelSel'); if(!sel) return;
+function populateLevels(levels){ if(!levels||!levels.length) levels=[CUR_LEVEL]; const sel=$('levelSel'); if(!sel) return;
+  if(!levels.includes(CUR_LEVEL)) CUR_LEVEL=levels[0];
   sel.innerHTML=levels.map((n)=>`<option value="${n}"${n===CUR_LEVEL?' selected':''}>${n}</option>`).join('');
   sel.onchange=()=>switchLevel(+sel.value); }
+async function switchRun(id){ CUR_RUN=id; const r=RUNS.find((x)=>x.id===id);
+  updateRunInfo(r); populateLevels(r&&r.levels); await switchLevel(CUR_LEVEL); flash('run '+id); }
+// Fill the run picker from /runs, default to the newest. Returns the chosen run's level
+// list (null → use the global /levels fallback). Hides the picker when there are no runs.
+async function populateRuns(){ try{ RUNS=await fetch('/runs').then((r)=>r.ok?r.json():[]); }catch(_){ RUNS=[]; }
+  const sel=$('runSel'); if(!sel) return null;
+  if(!RUNS.length){ const lab=sel.closest('.levelpick'); if(lab) lab.style.display='none'; CUR_RUN=''; updateRunInfo(null); return null; }
+  sel.innerHTML=RUNS.map((r)=>`<option value="${r.id}">${runLabel(r)}</option>`).join('');
+  CUR_RUN=RUNS[0].id; sel.value=CUR_RUN; sel.onchange=()=>switchRun(sel.value); updateRunInfo(RUNS[0]);
+  return RUNS[0].levels&&RUNS[0].levels.length?RUNS[0].levels:null; }
 
 async function init(){
+  const runLevels=await populateRuns();   // sets CUR_RUN (newest) + run banner
+  let levels=runLevels;
+  if(!levels){ try{ levels=await fetch('/levels').then((r)=>r.ok?r.json():[]); }catch(_){ levels=[]; } }
+  populateLevels(levels);                  // may adjust CUR_LEVEL to a valid one
   adoptTree(await fetchTreeForLevel(CUR_LEVEL));
   normalizeLean();   // migrate any old single-span lean mappings to the list form
   simplifyAllPieces(); // normalize any contiguous pieces left by older edits
   histInit();        // baseline snapshot for undo/redo
   setupSplitters();
-  await populateLevels();
   renderTree();      // paint the segment tree immediately (the PDF render below is slow)
   // Wire the right-panel tabs NOW (before the slow PDF render) so they work at once.
   $('rtabSel').onclick=()=>setRTab('sel'); $('rtabLevel').onclick=()=>setRTab('level'); $('rtabAll').onclick=()=>setRTab('all');

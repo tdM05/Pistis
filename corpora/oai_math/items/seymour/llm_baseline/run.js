@@ -261,26 +261,40 @@ function ensureSandbox() {
 
 function runClaude(extraArgs, prompt, tag) {
   const seq = String(SEQ++).padStart(3, '0'); const t0 = Date.now();
-  const claudeArgs = ['-p', '--model', model, '--output-format', 'json', ...modeArgs(), ...extraArgs];
-  // headless = bare claude (no tools, nothing to jail). agentic = claude inside the proot jail.
+  // agentic uses stream-json so we capture EVERY turn (each tool_use + tool_result), not
+  // just the final answer — that's the record that proves/shows the agentic behavior.
+  // headless (no tools) stays plain json.
+  const outFmt = MODE === 'agentic' ? ['--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
+  const claudeArgs = ['-p', '--model', model, ...outFmt, ...modeArgs(), ...extraArgs];
   let execFile, execArgs, execEnv;
   if (MODE === 'agentic') { const sb = ensureSandbox(); execFile = PROOT; execArgs = [...sb.argvPrefix, 'claude', ...claudeArgs]; execEnv = sb.env; }
   else { execFile = 'claude'; execArgs = claudeArgs; execEnv = process.env; }
   const raw = execFileSync(execFile, execArgs,
     { input: prompt, encoding: 'utf8', cwd: DIR, env: execEnv, maxBuffer: 64 * 1024 * 1024, timeout: 30 * 60 * 1000, stdio: ['pipe', 'pipe', 'inherit'] });
-  let text = raw, sid = null, meta = {};
-  try {
-    const j = JSON.parse(raw);
-    if (j && typeof j === 'object') {
-      if (j.result !== undefined) text = j.result;
-      sid = j.session_id || null;
-      // agentic runs report how much the harness did — record it so we can SEE that
-      // tools engaged (num_turns > 1) and what it cost, without stream parsing.
-      for (const k of ['num_turns', 'total_cost_usd', 'duration_ms', 'duration_api_ms', 'is_error']) if (j[k] !== undefined) meta[k] = j[k];
+  let text = raw, sid = null, meta = {}; const steps = [];
+  const brief = (x) => { let s = Array.isArray(x) ? x.map((c) => (c && c.type === 'text' ? c.text : typeof c === 'string' ? c : JSON.stringify(c))).join(' ') : (typeof x === 'string' ? x : JSON.stringify(x)); return (s || '').replace(/\s+/g, ' ').trim(); };
+  if (MODE === 'agentic') {
+    // stream-json = one JSON event per line. Collect assistant tool_use / text and the
+    // tool_result from the following user event; the final `result` event has the answer.
+    for (const line of raw.split('\n')) {
+      const s = line.trim(); if (!s) continue; let j; try { j = JSON.parse(s); } catch (_) { continue; }
+      if (j.type === 'assistant' && j.message && Array.isArray(j.message.content)) {
+        for (const c of j.message.content) {
+          if (c.type === 'tool_use') steps.push({ kind: 'tool', name: c.name, input: brief(c.input).slice(0, 500) });
+          else if (c.type === 'text' && c.text && c.text.trim()) steps.push({ kind: 'text', text: c.text.replace(/\s+/g, ' ').trim().slice(0, 800) });
+        }
+      } else if (j.type === 'user' && j.message && Array.isArray(j.message.content)) {
+        for (const c of j.message.content) if (c.type === 'tool_result') steps.push({ kind: 'result', text: brief(c.content).slice(0, 600) });
+      } else if (j.type === 'result') {
+        if (j.result !== undefined) text = j.result; sid = j.session_id || sid;
+        for (const k of ['num_turns', 'total_cost_usd', 'duration_ms', 'duration_api_ms', 'is_error']) if (j[k] !== undefined) meta[k] = j[k];
+      }
     }
-  } catch (_) { /* not json — keep raw */ }
+  } else {
+    try { const j = JSON.parse(raw); if (j && typeof j === 'object') { if (j.result !== undefined) text = j.result; sid = j.session_id || null; for (const k of ['num_turns', 'total_cost_usd', 'duration_ms', 'duration_api_ms', 'is_error']) if (j[k] !== undefined) meta[k] = j[k]; } } catch (_) { /* not json — keep raw */ }
+  }
   const file = path.join(runDir(), `${seq}_${tag}.json`);
-  try { fs.writeFileSync(file, JSON.stringify({ seq: +seq, tag, mode: MODE, leanBuild: LEAN_BUILD, model, when: new Date().toISOString(), ms: Date.now() - t0, session_id: sid, ...meta, prompt, reply: text }, null, 2)); } catch (e) { console.error('  [transcript] save failed:', e.message); }
+  try { fs.writeFileSync(file, JSON.stringify({ seq: +seq, tag, mode: MODE, leanBuild: LEAN_BUILD, model, when: new Date().toISOString(), ms: Date.now() - t0, session_id: sid, ...meta, steps: steps.length ? steps : undefined, prompt, reply: text }, null, 2)); } catch (e) { console.error('  [transcript] save failed:', e.message); }
   LAST_TX = path.relative(DIR, file); LAST_SID = sid;
   return text;
 }
@@ -329,7 +343,14 @@ const parseSpanList = (o) => (o && Array.isArray(o.lean_spans) ? o.lean_spans : 
 // (never a silent drop). commentary isn't judged.
 function judgeText(nlText, label, mustMap, tag) {
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'judge.md'), 'utf8');
-  const prompt = tmpl.replace('{{LABEL}}', label).replace('{{FULL_NL}}', NL).replace('{{NL}}', nlText).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{LEAN}}', leanBlob);
+  // headless: inline the whole Lean. agentic: give the PATH + file list only, so the
+  // model MUST use its tools (Grep/Read/Glob) to inspect the Lean — this is what makes
+  // the agentic arm actually behave agentically (otherwise, with everything inline, it
+  // answers in one turn and never opens a file).
+  const leanBlock = MODE === 'agentic'
+    ? `The Lean source is the directory ./lean/ (your working directory is /work). The ${leanFiles.length} files are:\n${leanFiles.join('\n')}\nUse your tools (Grep/Glob/Read) to search and read them — nothing Lean is inlined here; you must open the files yourself.`
+    : leanBlob;
+  const prompt = tmpl.replace('{{LABEL}}', label).replace('{{FULL_NL}}', NL).replace('{{NL}}', nlText).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{LEAN}}', leanBlock);
   console.error(`  [judge ${tag}] NL ~${Math.round(nlText.length / 4)}t vs ${leanFiles.length} lean files${mustMap ? ' (span required)' : ' (org — no span)'}`);
   const o = objectCall(prompt, 'judge_' + tag);
   const v = String(o.verdict || '').toLowerCase();
