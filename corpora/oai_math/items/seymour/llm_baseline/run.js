@@ -17,7 +17,7 @@
 //   --lean-build       off     agentic only: also grant Bash (run lake/lean).
 //   --retries K        2       clarify retries before a required span/boundary ABORTS.
 //   --continue DIR     —       resume+deepen the run in DIR (else a new run folder).
-//   --allow-mismatch   off     allow --continue under a different model/mode.
+//   --allow-mismatch   off     allow --continue under a different model/mode/commit.
 
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -28,6 +28,14 @@ import { makeCore } from './core.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
+// Code version that produced this run — recorded in state.json so a result is tied to an
+// exact commit. A resume (--continue) must match it (else --allow-mismatch to override),
+// so you never silently deepen a run with changed prompt/segmentation/judge code. DIRTY =
+// the working tree had uncommitted changes, so the commit alone doesn't fully pin the code.
+const git = (a) => { try { return execFileSync('git', a, { cwd: DIR }).toString().trim(); } catch (_) { return null; } };
+const COMMIT = git(['rev-parse', 'HEAD']);
+const PORCELAIN = git(['status', '--porcelain']);
+const DIRTY = PORCELAIN === null ? null : PORCELAIN.length > 0;
 const getFlag = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const level = Number(getFlag('level', '1'));
 const model = getFlag('model', 'us.anthropic.claude-opus-4-8');
@@ -516,7 +524,7 @@ function persist() {
   const container = { id: 'root', pieces: [], children: [PAPER], links: [], lean: {} };
   const builtLevel = Object.keys(STATE.levels).length ? Math.max(...Object.keys(STATE.levels).map(Number)) : -1;
   writeJSONAtomic(path.join(RUN_DIR, 'tree.json'), container);
-  writeJSONAtomic(path.join(RUN_DIR, 'state.json'), { model, mode: MODE, leanBuild: LEAN_BUILD, runTs: RUN_TS, builtLevel, updated: new Date().toISOString(), calls: SEQ, levels: STATE.levels, failures: FAILURES });
+  writeJSONAtomic(path.join(RUN_DIR, 'state.json'), { model, mode: MODE, leanBuild: LEAN_BUILD, commit: COMMIT, dirty: DIRTY, runTs: RUN_TS, builtLevel, updated: new Date().toISOString(), calls: SEQ, levels: STATE.levels, failures: FAILURES });
 }
 
 // judge a box once (idempotent). Marks _judged so a resume never re-judges it. Records
@@ -589,14 +597,17 @@ function loadRun() {
 }
 
 function main() {
-  console.error(`[run] level ${level}, model ${model}, mode ${MODE}${MODE === 'agentic' ? ` (tools: ${AGENTIC_TOOLS.join(', ')})` : ''}${CONTINUE_DIR ? ` · continue ${path.basename(RUN_DIR)}` : ''}`);
+  console.error(`[run] level ${level}, model ${model}, mode ${MODE}${MODE === 'agentic' ? ` (tools: ${AGENTIC_TOOLS.join(', ')})` : ''}${CONTINUE_DIR ? ` · continue ${path.basename(RUN_DIR)}` : ''} · commit ${(COMMIT || '?').slice(0, 10)}${DIRTY ? ' (dirty)' : ''}`);
+  if (!CONTINUE_DIR && DIRTY) console.error(`[run] WARNING: working tree is dirty — recorded commit ${(COMMIT || '?').slice(0, 10)} does not exactly pin this run's code`);
   if (CONTINUE_DIR) {
     let prev = {}; try { prev = JSON.parse(fs.readFileSync(path.join(RUN_DIR, 'state.json'), 'utf8')); } catch (_) {}
     const mism = [];
     if (prev.model && prev.model !== model) mism.push(`model ${prev.model} → ${model}`);
     if (prev.mode && prev.mode !== MODE) mism.push(`mode ${prev.mode} → ${MODE}`);
     if (prev.leanBuild !== undefined && prev.leanBuild !== LEAN_BUILD) mism.push(`leanBuild ${prev.leanBuild} → ${LEAN_BUILD}`);
+    if (prev.commit && prev.commit !== COMMIT) mism.push(`commit ${prev.commit.slice(0, 10)} → ${(COMMIT || '?').slice(0, 10)}`);
     if (mism.length && !ALLOW_MISMATCH) { console.error(`[run] FATAL: --continue params differ from the run (${mism.join('; ')}). Re-run with --allow-mismatch to override.`); process.exit(1); }
+    if (DIRTY) console.error(`[run] WARNING: working tree is dirty — the recorded commit ${(COMMIT || '?').slice(0, 10)} does not exactly pin the code of this run`);
     if (mism.length) console.error(`[run] WARNING: continuing with changed ${mism.join('; ')}`);
     Object.assign(STATE.levels, prev.levels || {});
     PAPER = loadRun();
