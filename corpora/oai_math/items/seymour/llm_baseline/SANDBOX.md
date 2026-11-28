@@ -13,10 +13,17 @@ Runs `claude -p` (with tools) inside an unprivileged **proot** jail (`tools/proo
 
 Headless mode is unchanged (no tools → nothing to jail).
 
-## Lean build / Mathlib — `--lean-project <path>`
-Pass a Lean project root that has a **built** Mathlib; it's bound into the jail at its own path, plus the toolchain (`~/.elan`) and lake cache (`~/.cache`), with `PATH` including `~/.elan/bin`. Verified in a real jail: `lean`/`lake`/`elan` resolve, `lake env lean --version` runs, Mathlib source is visible, repo still hidden.
+## Lean + Mathlib — MINIMAL env via `--lean-project <path> --lean-modules <subdir>`
+The jail exposes only what the item needs, **not** the whole project:
+- **Mathlib + Mathlib's own deps only** (read from Mathlib's manifest — `batteries aesop Qq Cli importGraph proofwidgets LeanSearchClient plausible`), **not** the project's other ~30 packages (`carleson`, `iut`, `gromov`, `SphereEversion`, …).
+- the item's **own module oleans only** (`--lean-modules` subdir, e.g. `OAI/Combinatorics/SecondNeighborhood`) — exposed alone under a private `LEAN_PATH` root; the project's other modules, `Main.lean`, docs are **not** mounted.
+- `~/.elan` (toolchain) + the project's `lean-toolchain` pinned in `/work` (so the agent's `lean` matches the prebuilt oleans).
 
-Caveat: proot can't do read-only binds, so the agent runs as your uid and *could* write to the bound project — point `--lean-project` at a copy/snapshot if that matters.
+Imports resolve via `LEAN_PATH`, so the agent uses **`lean`** directly — no `lake` configure, so no rebuild and nothing else is pulled in. Verified in a real jail: a probe importing `OAI.Combinatorics.SecondNeighborhood.Basic` + `Mathlib.Data.Real.Basic` elaborates (`#check (1:ℝ)` → `1 : ℝ`); `carleson`/`iut`/`gromov`/`SphereEversion`/`OAI.lean` all absent; Mathlib source readable; repo hidden.
+
+(Note: `Mathlib.Basic.Real.Basic` in the seymour files is **not** a hallucinated import — this Mathlib renamed `Data.Real.Basic → Basic.Real.Basic`; Lean prints a deprecation hint confirming it. The files build.)
+
+Caveat: proot can't do read-only binds, so the agent runs as your uid and *could* write to the bound Mathlib/oleans — they're your built artifacts; point at a copy if that matters. `~/.config` / `~/.cache` are still whole-dir binds (needed to run claude/lean; narrowable once a real run confirms exactly what's used).
 
 ## Seymour IS buildable — use `--lean-project /u/taddmao/code/autoform/math/lean`
 The seymour `lean/` files are byte-identical copies of the **`math/lean`** project's
@@ -31,7 +38,13 @@ lean-project, `lake build OAI.Combinatorics.SecondNeighborhood.AugmentedGraph` �
 `cat …/pdf_direct_segment/tree.json` → "No such file" (ground truth hidden). So the agent
 can genuinely build the seymour modules and inspect Mathlib, fully isolated.
 
-Run agentic with:  `node run.js --mode agentic --lean-build --lean-project /u/taddmao/code/autoform/math/lean --level N`
+Run agentic with:
+```
+node run.js --mode agentic --lean-build \
+  --lean-project /u/taddmao/code/autoform/math/lean \
+  --lean-modules OAI/Combinatorics/SecondNeighborhood \
+  --level N
+```
 
 Caveat: compiling under proot+NFS is slow (~70–90 s per module); Mathlib itself is
 prebuilt so it isn't recompiled.
@@ -44,4 +57,6 @@ curl -fsSL -o tools/proot https://github.com/proot-me/proot/releases/download/v5
 (Or point `--proot <path>` / `PROOT=` at any `proot` binary.)
 
 ## Flags
-`--mode headless|agentic` · `--lean-build` (grant Bash + toolchain) · `--lean-project <path>` (bind a built Lean project) · `--proot <path>` / `PROOT=` (default `tools/proot`) · `--retries N`.
+`--mode headless|agentic` · `--lean-build` (grant Bash + toolchain) · `--lean-project <path>` (project whose built Mathlib + deps to expose, minimally) · `--lean-modules <subdir>` (the item's module subtree to expose alone) · `--proot <path>` / `PROOT=` (default `tools/proot`) · `--retries N`.
+
+Future (per-item generalization, not built yet): a per-item config supplies `{lean-project, lean-modules}` so this same minimal-env machinery handles every item uniformly.

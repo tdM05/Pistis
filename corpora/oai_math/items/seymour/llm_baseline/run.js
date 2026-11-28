@@ -61,6 +61,10 @@ const ALLOW_MISMATCH = argv.includes('--allow-mismatch');
 // able to touch it). Implies the Lean toolchain (~/.elan) bind. Off by default.
 const LEAN_PROJECT = (() => { const p = getFlag('lean-project', null); if (!p) return null; const abs = path.isAbsolute(p) ? p : path.resolve(process.cwd(), p); if (!fs.existsSync(abs)) { console.error(`--lean-project: not found: ${abs}`); process.exit(1); } return abs; })();
 if (LEAN_PROJECT && MODE !== 'agentic') { console.error(`--lean-project requires --mode agentic`); process.exit(1); }
+// The item's own module subdir WITHIN the lean project (e.g. OAI/Combinatorics/
+// SecondNeighborhood). Only this subtree's prebuilt oleans are exposed — not the rest of
+// the project. Imports resolve via LEAN_PATH; no `lake` config, so nothing else is pulled in.
+const LEAN_MODULES = getFlag('lean-modules', null);
 if (!Number.isInteger(level) || level < 0) { console.error(`--level must be a non-negative integer (got '${getFlag('level', '1')}')`); process.exit(1); }
 // How many clarify RETRIES a step gets before it ABORTS the whole run (so required
 // spans/boundaries are never silently dropped — you inspect the transcript instead).
@@ -203,16 +207,39 @@ function ensureSandbox() {
     for (const s of subs) { const p = path.join(h, s); if (fs.existsSync(p)) binds.push('-b', `${p}:${p}`); }
     binds.push('-b', `${cfg}:${path.join(h, '.claude')}`);   // blank-slate ~/.claude (auth only)
   }
-  // a real Lean project (its own built Mathlib) bound at its own path(s), so `lake`/`lean`
-  // inside the jail resolve imports exactly as on the host. Both the given path and its
-  // realpath (symlink target) are bound.
-  if (LEAN_PROJECT) { const seen = new Set(); for (const p of [LEAN_PROJECT, (() => { try { return fs.realpathSync(LEAN_PROJECT); } catch (_) { return null; } })()].filter(Boolean)) { if (seen.has(p)) continue; seen.add(p); binds.push('-b', `${p}:${p}`); } }
+  // MINIMAL Lean env: expose ONLY Mathlib + Mathlib's own deps (read from Mathlib's
+  // manifest — NOT the project's other ~30 packages) + the item's module oleans. Imports
+  // resolve via LEAN_PATH, so the agent uses `lean` directly (no `lake` config → no
+  // rebuild, nothing else pulled in). The project's other modules, docs, Main.lean, and
+  // unrelated deps are never mounted.
+  const leanPathEntries = [];
+  if (LEAN_PROJECT) {
+    const P = fs.realpathSync(LEAN_PROJECT);
+    const pkgRoot = path.join(P, '.lake', 'packages');
+    let deps = [];
+    try { deps = (JSON.parse(fs.readFileSync(path.join(pkgRoot, 'mathlib', 'lake-manifest.json'), 'utf8')).packages || []).map((x) => x.name); } catch (_) {}
+    const pkgs = [...new Set(['mathlib', ...deps])];
+    for (const n of pkgs) { const d = path.join(pkgRoot, n); if (!fs.existsSync(d)) continue; binds.push('-b', `${d}:${d}`); const lib = path.join(d, '.lake/build/lib/lean'); if (fs.existsSync(lib)) leanPathEntries.push(lib); }
+    // pin the project's toolchain in /work so the agent's `lean` matches the prebuilt
+    // oleans (else a default toolchain mismatch → "incompatible header").
+    try { fs.copyFileSync(path.join(P, 'lean-toolchain'), path.join(work, 'lean-toolchain')); } catch (_) {}
+    // the item's OWN module oleans, exposed alone under a private root on LEAN_PATH
+    if (LEAN_MODULES) {
+      const oleanSub = path.join(P, '.lake/build/lib/lean', LEAN_MODULES);
+      if (fs.existsSync(oleanSub)) {
+        const root = path.join(base, 'leanoleans'); const dst = path.join(root, LEAN_MODULES);
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        binds.push('-b', `${oleanSub}:${dst}`); leanPathEntries.push(root);
+      }
+    }
+  }
   binds.push('-b', `${work}:/work`);
   const argvPrefix = ['-r', jail, ...binds, '-w', '/work'];
   const elanBin = path.join(HOME, '.elan', 'bin');
   const env = { ...process.env, HOME, PATH: `${path.join(HOME, '.local/bin')}:${wantLean ? elanBin + ':' : ''}/usr/bin:/bin` };
+  if (leanPathEntries.length) env.LEAN_PATH = leanPathEntries.join(':');
   SANDBOX = { base, argvPrefix, env };
-  console.error(`  [sandbox] proot jail ${path.relative(process.cwd(), base) || base} — lean/+chars.txt only; repo hidden; fresh (memory-wiped) ~/.claude; private /dev/shm${LEAN_PROJECT ? `; lean-project ${LEAN_PROJECT}` : ''}`);
+  console.error(`  [sandbox] proot jail ${path.relative(process.cwd(), base) || base} — lean/+chars.txt only; repo hidden; fresh (memory-wiped) ~/.claude; private /dev/shm${LEAN_PROJECT ? `; lean env: Mathlib + ${leanPathEntries.length - 1} deps${LEAN_MODULES ? ` + ${LEAN_MODULES}` : ''} (nothing else of the project)` : ''}`);
   return SANDBOX;
 }
 
