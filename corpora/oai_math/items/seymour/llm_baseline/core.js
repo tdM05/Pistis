@@ -56,6 +56,26 @@ export function makeCore(schema) {
     if (!slots) return null;
     return slots.flatMap((s) => pathsUnder(s, []));
   };
+  // human-readable guide to the labels allowed for a box's children: for each allowed
+  // dotted path (the dots ARE its is-a classification), the sub-parts a box with that
+  // label decomposes into one level deeper (its has-a). Tells the segmenter what each
+  // label MEANS structurally — e.g. that a `theorem` has a statement AND a proof, so the
+  // two should stay one (possibly disjoint) part even when textually apart.
+  const labelGuide = (root, parentBox) => {
+    const paths = allowedLabelPaths(root, parentBox);
+    if (!paths || !paths.length) return '';
+    const seen = new Set(); const lines = [];
+    for (const p of paths) {
+      const dotted = p.join('.'); if (seen.has(dotted)) continue; seen.add(dotted);
+      const leaf = p[p.length - 1]; const has = HASA[leaf] || [];
+      let rhs;
+      if (leaf === 'commentary') rhs = 'prose; not formalized, not checked';
+      else if (!has.length) rhs = 'atomic — no sub-parts';
+      else { const rep = has.includes(leaf); rhs = (rep ? 'contains any number of: ' : 'has: ') + has.join(rep ? ' / ' : ', '); }
+      lines.push(`  ${dotted} — ${rhs}`);
+    }
+    return lines.join('\n');
+  };
 
   // ── display ──
   const lblShort = (l) => LABEL_SHORT[l] || l;
@@ -473,7 +493,7 @@ export function makeCore(schema) {
     schema, ISA, HASA, ROOT_SLOTS, LABEL_SHORT, DERIVED_SYM, CONDITIONS, COUNTED_SLOT, ISA_PARENT,
     walk, find, parentOf, pieces, regionLen,
     isAbstract, isComposite, isLeafLabel, labelConcrete, canonPath,
-    labelSubtypes, childCountsAs, pathsUnder, hasaSlotsOf, allowedLabelPaths,
+    labelSubtypes, childCountsAs, pathsUnder, hasaSlotsOf, allowedLabelPaths, labelGuide,
     lblShort, derivedSymbol, labelTag,
     mergeIntervals, coverageOf, boxIssues, allIssues,
     scopeOf, isVariable, varsInScope, freshVarName, toFOL, folView, isFormulaish, isFolable, subtreeHasIssue,

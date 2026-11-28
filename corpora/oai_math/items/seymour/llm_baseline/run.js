@@ -401,24 +401,29 @@ function judgeText(nlText, label, mustMap, tag) {
 // box.lean.none if it maps to nothing. Each reason is {text, file?, start?, end?}. org
 // boxes carry no box.lean.
 function judgeBox(b, tag) {
-  const { start, end } = b.pieces[0];
   const concrete = concreteOf(b.label);
   const mustMap = needsMap(concrete);
-  const { verdict, reasons, spans } = judgeText(NL.slice(start, end), concrete, mustMap, tag);
+  // the CLAIM is the box's text: all pieces (a box may be DISJOINT), concatenated in order.
+  const claim = b.pieces.map((p) => NL.slice(p.start, p.end)).join('\n');
+  const { verdict, reasons, spans } = judgeText(claim, concrete, mustMap, tag);
   b.verdict = verdict; b.reason = reasons; b.transcript = LAST_TX;   // link box → its LLM transcript
   if (mustMap) b.lean = spans.length ? { spans } : { none: true };
 }
 
 let idc = 1; const nid = () => 'b' + idc++;
 function box(labelPath, lo, hi, children = []) { return { id: nid(), label: labelPath.slice(), pieces: [{ start: lo, end: hi }], children }; }
+// a box with an explicit (possibly disjoint, multi-piece) region.
+function boxP(labelPath, pieces, children = []) { return { id: nid(), label: labelPath.slice(), pieces: pieces.map((p) => ({ start: p.start, end: p.end })), children }; }
 
-// ---- segment the region covered by `parentBox` into labelled, located parts ---
-// The LLM is offered EXACTLY the concrete label-paths the schema allows as children
-// of parentBox (ISA-expanded via core.allowedLabelPaths). It returns, per part, a
-// full dotted label-path + a verbatim target+context marking where the part begins;
-// locate() pins each boundary to an exact offset.
-function segmentRegion(parentBox, tag) {
-  const lo = parentBox.pieces[0].start, hi = parentBox.pieces[0].end;
+// ---- segment ONE contiguous span [lo,hi) into labelled parts ------------------------
+// The LLM is offered EXACTLY the concrete label-paths the schema allows as children of
+// parentBox (ISA-expanded via core.allowedLabelPaths). It returns, per part, a dotted
+// label-path + a `pieces` list of verbatim {target,context} start-markers. A part may own
+// MULTIPLE non-adjacent pieces (a theorem whose proof is printed later), so its box can be
+// DISJOINT. Every piece-start across all parts, in reading order, tiles [lo,hi): each piece
+// runs to the next start. locate() pins each start to an exact offset.
+// Returns segs: [{ label, pieces:[{start,end}...] }].
+function segmentSpan(parentBox, lo, hi, tag) {
   const paths = C.allowedLabelPaths(ROOTBOX, parentBox === ROOTBOX ? ROOTBOX : parentBox);
   if (!paths || !paths.length) return null;               // nothing allowed below → terminal
   const allowedStr = [...new Set(paths.map((p) => p.join('.')))];
@@ -426,54 +431,69 @@ function segmentRegion(parentBox, tag) {
   const fallback = allowedSet.has('organizer-section') ? ['organizer-section'] : allowedSet.has('commentary') ? ['commentary'] : allowedStr[0].split('.');
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'segment.md'), 'utf8');
   const parentLabel = concreteOf(parentBox.label) || 'section';
-  const prompt = tmpl.replace('{{PARENT_LABEL}}', parentLabel).replace('{{FULL_NL}}', NL).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{NL}}', NL.slice(lo, hi)).replace('{{LABELS}}', allowedStr.join(', '));
+  const guide = C.labelGuide(ROOTBOX, parentBox === ROOTBOX ? ROOTBOX : parentBox) || '  (none)';
+  const prompt = tmpl.replace('{{PARENT_LABEL}}', parentLabel).replace('{{FULL_NL}}', NL).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{NL}}', NL.slice(lo, hi)).replace('{{LABELS}}', allowedStr.join(', ')).replace('{{LABEL_GUIDE}}', guide);
   console.error(`  [segment ${tag}] [${lo},${hi}) · ${allowedStr.length} allowed label-paths`);
   const parts = arrayCall(prompt, 'segment_' + tag);
   const segSid = LAST_SID;   // the session that produced this segmentation (for resume)
 
-  // Each part gives where it BEGINS as {target, context}: target = verbatim start text,
-  // context = a larger verbatim window containing it (so the boundary locates uniquely
-  // even if the target alone repeats). The first part always begins at `lo`.
-  const resolved = parts.map((p, i) => {
+  // flatten parts → one marker per piece (legacy single target/context accepted). Each
+  // marker = {partIdx, label, target, context, off}. The region's first piece begins at lo.
+  const markers = [];
+  parts.forEach((p, pi) => {
     const label = (p.label && allowedSet.has(String(p.label))) ? String(p.label).split('.') : fallback;
-    const target = (p.target || p.start_text || '').trim();   // start_text accepted as legacy alias
-    const context = (p.context || '').trim();
-    if (i === 0) return { off: lo, label };
-    const r = locate(NL, target, context, lo, hi);
-    return r.ok ? { off: r.start, label } : { off: null, label, target, context, why: r.why };
+    const specs = Array.isArray(p.pieces) && p.pieces.length ? p.pieces : [{ target: p.target || p.start_text, context: p.context }];
+    specs.forEach((sp) => markers.push({ partIdx: pi, label, target: (sp.target || '').trim(), context: (sp.context || '').trim(), off: null }));
   });
+  if (!markers.length) return [{ label: fallback, pieces: [{ start: lo, end: hi }] }];
+  markers[0].off = lo;
+  for (let i = 1; i < markers.length; i++) { const r = locate(NL, markers[i].target, markers[i].context, lo, hi); if (r.ok) markers[i].off = r.start; else markers[i].why = r.why; }
 
-  // RETRY unlocatable boundaries up to RETRIES times (show each failing marker's
-  // target/context + why + the region it must begin in; ask for a corrected
-  // target+context copied verbatim). If any boundary is STILL unlocatable, ABORT — a
-  // boundary is never silently snapped, so you inspect the transcript instead.
+  // RETRY unlocatable piece-starts up to RETRIES times (show each failing marker's
+  // target/context + why + the region it must begin in; ask for a corrected target+context
+  // copied verbatim). If any is STILL unlocatable, ABORT — never silently snapped.
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const prevOff = (i) => { for (let j = i - 1; j >= 0; j--) if (resolved[j].off != null) return resolved[j].off; return lo; };
-  const unresolvedBoundaries = () => resolved.map((r, i) => ({ r, i })).filter((x) => x.r.off === null);
-  for (let attempt = 1; unresolvedBoundaries().length && attempt <= RETRIES && segSid; attempt++) {
-    const items = unresolvedBoundaries();
+  const prevOff = (i) => { for (let j = i - 1; j >= 0; j--) if (markers[j].off != null) return markers[j].off; return lo; };
+  const unresolved = () => markers.map((m, i) => ({ m, i })).filter((x) => x.m.off === null);
+  for (let attempt = 1; unresolved().length && attempt <= RETRIES && segSid; attempt++) {
+    const items = unresolved();
     const blocks = items.map((a, k) => {
       const window = NL.slice(prevOff(a.i), hi);
-      return `Marker ${letters[k]} — target ${JSON.stringify(a.r.target)} / context ${JSON.stringify(a.r.context)} could not be located (${a.r.why}). This part begins somewhere in:\n"""${window}"""\nGive a target (the verbatim text where this part begins) AND a larger verbatim context from the shown text that contains that target exactly once.`;
+      return `Marker ${letters[k]} — target ${JSON.stringify(a.m.target)} / context ${JSON.stringify(a.m.context)} could not be located (${a.m.why}). This piece begins somewhere in:\n"""${window}"""\nGive a target (the verbatim text where this piece begins) AND a larger verbatim context from the shown text that contains that target exactly once.`;
     }).join('\n\n');
-    const dp = `Some boundaries could not be located verbatim (retry ${attempt}/${RETRIES}; probably a changed symbol or altered whitespace). For each marker, give corrected {"target","context"} copied EXACTLY from the shown text.\n\n${blocks}\n\nOutput ONLY a JSON object mapping each marker letter to {"target":"...","context":"..."}.`;
+    const dp = `Some piece boundaries could not be located verbatim (retry ${attempt}/${RETRIES}; probably a changed symbol or altered whitespace). For each marker, give corrected {"target","context"} copied EXACTLY from the shown text.\n\n${blocks}\n\nOutput ONLY a JSON object mapping each marker letter to {"target":"...","context":"..."}.`;
     let fix = {}; try { fix = parseObject(resumeLLM(segSid, dp, `segment_${tag}_retry${attempt}`)) || {}; } catch (_) {}
-    items.forEach((a, k) => { const g = fix[letters[k]]; if (!g) return; const r = locate(NL, (g.target || '').trim(), (g.context || '').trim(), lo, hi); if (r.ok) { a.r.off = r.start; a.r.target = (g.target || '').trim(); } });
+    items.forEach((a, k) => { const g = fix[letters[k]]; if (!g) return; const r = locate(NL, (g.target || '').trim(), (g.context || '').trim(), lo, hi); if (r.ok) { a.m.off = r.start; a.m.target = (g.target || '').trim(); } });
   }
-  const stillBad = unresolvedBoundaries();
-  if (stillBad.length) abort(`segment_${tag}`, `${stillBad.length} boundary/boundaries could not be located after ${RETRIES} retr${RETRIES === 1 ? 'y' : 'ies'}`);
-  // clamp boundaries monotonic within [lo,hi] (all are located now; this only orders them)
-  let cursor = lo;
-  resolved.forEach((r) => { r.off = Math.max(cursor, Math.min(r.off, hi)); cursor = r.off; });
+  const stillBad = unresolved();
+  if (stillBad.length) abort(`segment_${tag}`, `${stillBad.length} piece boundary/boundaries could not be located after ${RETRIES} retr${RETRIES === 1 ? 'y' : 'ies'}`);
 
-  const segs = [];
-  for (let i = 0; i < resolved.length; i++) {
-    const s = resolved[i].off, e = i + 1 < resolved.length ? resolved[i + 1].off : hi;
-    if (e > s) segs.push({ lo: s, hi: e, label: resolved[i].label });
+  // tile [lo,hi) by the piece-starts in reading order; each piece runs to the next start.
+  const order = markers.map((m, i) => ({ m, i })).sort((a, b) => (a.m.off - b.m.off) || (a.i - b.i));
+  order.forEach((o) => { o.start = Math.max(lo, Math.min(o.m.off, hi)); });
+  for (let k = 0; k < order.length; k++) order[k].end = k + 1 < order.length ? order[k + 1].start : hi;
+  order[0].start = lo; order[order.length - 1].end = hi;
+  // group the ranges back to their owning part (so a part keeps ALL its pieces), ordered
+  // by first appearance in reading order.
+  const byPart = new Map();
+  for (const o of order) {
+    if (o.end <= o.start) continue;
+    if (!byPart.has(o.m.partIdx)) byPart.set(o.m.partIdx, { label: o.m.label, pieces: [] });
+    byPart.get(o.m.partIdx).pieces.push({ start: o.start, end: o.end });
   }
-  if (!segs.length) segs.push({ lo, hi, label: fallback });
-  segs[0].lo = lo; segs[segs.length - 1].hi = hi;
-  return segs;
+  const segs = [...byPart.values()].filter((s) => s.pieces.length);
+  return segs.length ? segs : [{ label: fallback, pieces: [{ start: lo, end: hi }] }];
+}
+
+// segment the whole region covered by `parentBox` (which may itself be disjoint): segment
+// each contiguous piece independently and merge. A child unit never spans two parent pieces
+// — the grouping that made this box disjoint already happened one level up.
+function segmentRegion(parentBox, tag) {
+  const pcs = parentBox.pieces.length ? parentBox.pieces : [{ start: 0, end: NL.length }];
+  if (pcs.length === 1) return segmentSpan(parentBox, pcs[0].start, pcs[0].end, tag);
+  const out = [];
+  pcs.forEach((pc, k) => { const segs = segmentSpan(parentBox, pc.start, pc.end, `${tag}_pc${k}`); if (segs) out.push(...segs); });
+  return out.length ? out : null;
 }
 
 // ---- nested deepening build: ONE growing tree, reused across levels ----------
@@ -514,13 +534,21 @@ function ensureSplit(b, d) {
   if (canSplit(concreteOf(b.label))) {
     const segs = segmentRegion(b, `seg_d${d}_${b.id}`);
     if (segs && segs.length > 1) {
-      b.children = segs.map((s) => { const nb = box(s.label, s.lo, s.hi); nb._depth = d + 1; return nb; });
-      let cur = b.pieces[0].start;
-      for (const c of b.children) { if (c.pieces[0].start !== cur) throw new Error(`tiling gap under ${b.id} at ${cur}`); cur = c.pieces[0].end; }
-      if (cur !== b.pieces[0].end) throw new Error(`tiling short under ${b.id}: ${cur} != ${b.pieces[0].end}`);
+      b.children = segs.map((s) => { const nb = boxP(s.label, s.pieces); nb._depth = d + 1; return nb; });
+      verifyTiling(b);
     }
   }
   b._split = true; persist();
+}
+// children (whose own pieces may be disjoint) must exactly cover the parent's region with
+// no gap and no overlap — segmentRegion guarantees this, so a violation is a hard bug.
+function verifyTiling(b) {
+  const got = b.children.flatMap((c) => c.pieces.map((p) => [p.start, p.end])).sort((a, c) => a[0] - c[0]);
+  for (let i = 1; i < got.length; i++) if (got[i][0] < got[i - 1][1]) throw new Error(`tiling overlap under ${b.id} at ${got[i][0]}`);
+  const merge = (iv) => { const o = []; for (const [s, e] of iv.slice().sort((a, c) => a[0] - c[0])) { if (o.length && s <= o[o.length - 1][1]) o[o.length - 1][1] = Math.max(o[o.length - 1][1], e); else o.push([s, e]); } return o; };
+  const want = JSON.stringify(merge(b.pieces.map((p) => [p.start, p.end])));
+  const have = JSON.stringify(merge(got));
+  if (want !== have) throw new Error(`tiling mismatch under ${b.id}: children cover ${have} != parent ${want}`);
 }
 
 // a CLEAN UI copy of the subtree pruned so depth-`maxd` boxes are leaves. Leaves keep
