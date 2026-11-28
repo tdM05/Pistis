@@ -3,7 +3,10 @@
 ## What `--mode agentic` does now
 Runs `claude -p` (with tools) inside an unprivileged **proot** jail (`tools/proot`, ptrace-based — works here because OS user namespaces are disabled, so bwrap/Claude's own sandbox can't run). The jail exposes **only**:
 
-- `/work` — resolved copies of `lean/*.lean` + `chars.txt` (writable scratch for the agent's own scripts).
+- `/work` — resolved copies of `lean/*.lean` + `chars.txt` + `paper_source.tex` (the paper's LaTeX, authoritative math) + `lean-toolchain`; writable scratch for the agent's own scripts.
+
+## NL + the garbled-math problem
+`chars.txt` is the PDF's extracted text layer (the exact character stream the spans index into) — math is lossy (`e_s e_j^⊤`→`eseTj`, `≠` split, lost spaces). Spans MUST stay on `chars.txt` (no exact-span mapping exists from LaTeX→PDF). So the judge prompt ALSO carries the paper's LaTeX as `PAPER SOURCE {{SOURCE}}` (from `<item>/segtree/src/*.tex`, `main.tex` first for macros; override `--source-tex <dir>`) — used ONLY to decode what garbled TEXT means; the judgement stays about `chars.txt`. Agentic mode also drops it as `/work/paper_source.tex` so the agent can open/grep it.
 - private `/tmp`, private empty `/dev/shm`.
 - system dirs (`/usr`,`/bin`,`/lib*`,`/etc`,`/dev`,`/proc`) so bash/python/node run.
 - the home dotfolders needed to run claude: `.local/bin`, `.local/share/claude`, `.config`, `.nvm` (both `/u` and `/h` mount aliases).

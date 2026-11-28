@@ -96,6 +96,18 @@ const leanTexts = {};   // bare filename -> raw file text (span offsets are file
 leanFiles.forEach((f) => { leanTexts[f] = fs.readFileSync(path.join(leanDir, f), 'utf8'); });
 const leanBlob = leanFiles.map((f) => `----- FILE: ${f} -----\n` + leanTexts[f]).join('\n\n');
 
+// Paper LaTeX source — authoritative math, given to the judge ONLY to decode the PDF's
+// garbled math (flattened scripts, split ≠, …). The judgement stays about the PDF-
+// extracted NL; this is reference. Default dir: <item>/segtree/src; override --source-tex.
+const TEX_DIR = (() => { const p = getFlag('source-tex', path.join(DIR, '..', 'segtree', 'src')); return fs.existsSync(p) ? p : null; })();
+const texSource = (() => {
+  if (!TEX_DIR) return '';
+  let files; try { files = fs.readdirSync(TEX_DIR).filter((f) => f.endsWith('.tex')); } catch (_) { return ''; }
+  files.sort();
+  files = files.filter((f) => f === 'main.tex').concat(files.filter((f) => f !== 'main.tex'));   // main.tex first (macros/preamble)
+  return files.map((f) => `% ===== ${f} =====\n` + fs.readFileSync(path.join(TEX_DIR, f), 'utf8')).join('\n\n');
+})();
+
 // ---- locate: the ONE substring-finder shared by NL boundaries and Lean spans ----
 // The model gives a `target` (the exact substring it means) plus a larger `context`
 // that contains the target, so we can pin it even when the target alone repeats.
@@ -187,6 +199,7 @@ function ensureSandbox() {
   fs.mkdirSync(jail); fs.mkdirSync(jtmp); fs.mkdirSync(shm); fs.mkdirSync(cfg); fs.mkdirSync(path.join(work, 'lean'), { recursive: true });
   leanFiles.forEach((f) => fs.writeFileSync(path.join(work, 'lean', f), leanTexts[f]));   // resolved copies, no symlink
   fs.writeFileSync(path.join(work, 'chars.txt'), NL);
+  if (texSource) fs.writeFileSync(path.join(work, 'paper_source.tex'), texSource);   // authoritative math reference the agent can open/grep
   const HOME = os.homedir(); let alt = null; try { const r = fs.realpathSync(HOME); if (r !== HOME) alt = r; } catch (_) {}
   // FRESH, MEMORY-WIPED ~/.claude: copy ONLY auth (+ settings) into a writable throwaway
   // dir. We must NOT bind the real ~/.claude — it holds history.jsonl / projects / sessions
@@ -293,74 +306,54 @@ function objectCall(prompt, tag) {
   return o;
 }
 
-// locate one requested span {file,target,context,approx?} within its file's text →
-// {ok, span:{file,start,end,approx?}} (file-relative offsets, 'lean/<name>' form) or
-// {ok:false,why}. `approx` (an anchor "where it should be", not a real counterpart) is
-// carried through from the request.
+// locate one requested span {file,target,context} within its file's text →
+// {ok, span:{file,start,end}} (file-relative offsets, 'lean/<name>') or {ok:false,why}.
 function locateLeanSpan(e) {
   const file = String(e && e.file || '').replace(/^lean\//, '').trim();
   const txt = leanTexts[file];
   if (!txt) return { ok: false, why: `unknown file '${e && e.file}'` };
   const r = locate(txt, String(e.target || '').trim(), String(e.context || '').trim());
-  if (!r.ok) return { ok: false, why: r.why };
-  const span = { file: 'lean/' + file, start: r.start, end: r.end };
-  if (e.approx) span.approx = true;
-  return { ok: true, span };
+  return r.ok ? { ok: true, span: { file: 'lean/' + file, start: r.start, end: r.end } } : { ok: false, why: r.why };
 }
 const parseSpanList = (o) => (o && Array.isArray(o.lean_spans) ? o.lean_spans : (o && o.lean_spans ? [o.lean_spans] : []));
 
 // ---- faithfulness judge: one box's NL vs the whole Lean ----------------------
-// TWO span channels, both located via {file,target,context} (target disambiguated by
-// context, `approx:true` = an anchor where something SHOULD be rather than a real
-// counterpart):
-//   • box mapping (`lean_spans`): where the box corresponds in Lean. Formal boxes MUST
-//     have >=1; if nothing corresponds, a single approx anchor. A box counts as really
-//     formalized only via a NON-approx span.
-//   • per-reason spans (`reason[i]` = {text,file,target,context,approx?}): EVERY distinct
-//     unfaithfulness item carries its own span (exact offending fragment, or an approx
-//     anchor marking where the missing thing belongs). [] when faithful.
-// Required spans (mustMap boxes only) are RETRIED up to RETRIES; if any still can't be
-// obtained, the run ABORTS (never a silent drop). org/commentary need no span.
+// The model returns: verdict + `lean_spans` (where the CLAIM maps in the Lean — if
+// unfaithful, where it IS or where it SHOULD be) + `reason` (one entry per distinct
+// error, each {text, span}). A FORMAL box (mustMap) must have >=1 span and each reason a
+// span; `[]` is valid ONLY for organizer-section. Any required-but-missing span, or a
+// span the model gave that we can't locate, is RETRIED up to RETRIES, then the run ABORTS
+// (never a silent drop). commentary isn't judged.
 function judgeText(nlText, label, mustMap, tag) {
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'judge.md'), 'utf8');
-  const prompt = tmpl.replace('{{LABEL}}', label).replace('{{NL}}', nlText).replace('{{LEAN}}', leanBlob);
-  console.error(`  [judge ${tag}] NL ~${Math.round(nlText.length / 4)}t vs ${leanFiles.length} lean files${mustMap ? ' (span map required)' : ' (org — no span required)'}`);
+  const prompt = tmpl.replace('{{LABEL}}', label).replace('{{FULL_NL}}', NL).replace('{{NL}}', nlText).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{LEAN}}', leanBlob);
+  console.error(`  [judge ${tag}] NL ~${Math.round(nlText.length / 4)}t vs ${leanFiles.length} lean files${mustMap ? ' (span required)' : ' (org — no span)'}`);
   const o = objectCall(prompt, 'judge_' + tag);
   const v = String(o.verdict || '').toLowerCase();
 
-  // collect every REQUIRED span request so they share the retry/abort policy. Each pending
-  // item has a `desc` (shown to the model on retry) and a `sink` that receives the located
-  // span. Required spans (only for mustMap boxes — org/comm need none) come from:
-  //   (a) a span the model gave that we could not locate,
-  //   (b) NO box-mapping span at all → demand one (exact, or an approx anchor),
-  //   (c) a reason with no locatable span → demand one (every error carries a span).
+  // Collect span requests → `pending` (each has a `desc` for the retry + a `sink`). For a
+  // FORMAL box: every given span must locate, AND it must have >=1 box span and a span per
+  // reason (demanded if missing). For org: spans optional. Unresolved after retries → abort.
   const pending = [];
   const mapSpans = [];
-  parseSpanList(o).forEach((e) => {
-    const r = locateLeanSpan(e);
-    if (r.ok) mapSpans.push(r.span);
-    else if (mustMap) pending.push({ desc: `the box-mapping span (your file=${JSON.stringify(e && e.file)} target=${JSON.stringify(e && e.target)} could not be located: ${r.why})`, sink: (s) => mapSpans.push(s) });
-  });
-  if (mustMap && !mapSpans.length && !pending.length) pending.push({ desc: `the box-mapping span for this ${label}: where it is formalized in the Lean, or exactly ONE approx anchor (approx:true) marking where it should be`, sink: (s) => mapSpans.push(s) });
+  parseSpanList(o).forEach((e) => { const r = locateLeanSpan(e); if (r.ok) mapSpans.push(r.span); else pending.push({ desc: `lean_spans entry file=${JSON.stringify(e && e.file)} target=${JSON.stringify(e && e.target)} — ${r.why}`, sink: (s) => mapSpans.push(s) }); });
+  if (mustMap && !parseSpanList(o).length) pending.push({ desc: `a lean_spans entry for this ${label} — where it maps (if unfaithful, where it is or where it should be)`, sink: (s) => mapSpans.push(s) });
 
-  // reason entries: {text,file,target,context,approx} (bare string accepted as legacy).
   const reasonReq = Array.isArray(o.reason) ? o.reason : (o.reason != null ? [o.reason] : []);
   const reasons = [];
   reasonReq.forEach((e) => {
     const text = typeof e === 'string' ? e.trim() : String((e && e.text) || '').trim();
     if (!text) return;
     const rr = { text }; reasons.push(rr);
-    const gaveSpan = typeof e === 'object' && (e.file || e.target);
-    if (gaveSpan) { const r = locateLeanSpan(e); if (r.ok) Object.assign(rr, r.span); else if (mustMap) pending.push({ desc: `the Lean span for the error "${text}" (your file=${JSON.stringify(e.file)} target=${JSON.stringify(e.target)} could not be located: ${r.why})`, sink: (s) => Object.assign(rr, s) }); }
-    else if (mustMap) pending.push({ desc: `the Lean span for the error "${text}": the offending Lean fragment, or an approx anchor (approx:true) for where the missing thing belongs`, sink: (s) => Object.assign(rr, s) });
+    if (typeof e === 'object' && (e.file || e.target)) { const r = locateLeanSpan(e); if (r.ok) Object.assign(rr, r.span); else pending.push({ desc: `reason "${text}" span file=${JSON.stringify(e.file)} target=${JSON.stringify(e.target)} — ${r.why}`, sink: (s) => Object.assign(rr, s) }); }
+    else if (mustMap) pending.push({ desc: `a span for the error "${text}" — the offending Lean fragment, or where the missing thing should be`, sink: (s) => Object.assign(rr, s) });
   });
 
-  // RETRY up to RETRIES times for every unresolved required span, then ABORT. Required
-  // spans are NEVER silently dropped — the run stops so you can inspect the transcript.
+  // RETRY unlocatable spans up to RETRIES, then ABORT.
   for (let attempt = 1; pending.some((p) => !p._done) && attempt <= RETRIES && LAST_SID; attempt++) {
     const items = pending.map((p, k) => ({ p, k })).filter((x) => !x.p._done);
-    const blocks = items.map((x) => `Item ${x.k + 1}: give ${x.p.desc}.`).join('\n');
-    const dp = `Provide the required Lean spans below (retry ${attempt}/${RETRIES}). A span is {"file","target","context","approx"}: file one of [${leanFiles.join(', ')}], target a verbatim substring of that file, context a larger verbatim substring of the SAME file containing the target exactly once, "approx":true only for an anchor.\n${blocks}\nReply ONLY with JSON {"fixes": {"<item number>": {"file":...,"target":...,"context":...,"approx":false}, ...}}.`;
+    const blocks = items.map((x) => `Item ${x.k + 1}: ${x.p.desc}`).join('\n');
+    const dp = `Provide the required Lean spans below (retry ${attempt}/${RETRIES}). Each is {file,target,context}: file one of [${leanFiles.join(', ')}], target a verbatim substring of that file, context a larger verbatim substring of it containing target exactly once.\n${blocks}\nReply ONLY with JSON {"fixes": {"<item number>": {"file":...,"target":...,"context":...}, ...}}.`;
     try {
       const o2 = parseObject(resumeLLM(LAST_SID, dp, `judge_${tag}_retry${attempt}`)) || {};
       const fixes = (o2 && o2.fixes) || {};
@@ -374,17 +367,15 @@ function judgeText(nlText, label, mustMap, tag) {
   const seen = new Set(); const spans = mapSpans.filter((s) => { const k = `${s.file}:${s.start}:${s.end}`; if (seen.has(k)) return false; seen.add(k); return true; });
 
   let verdict = v === 'faithful' ? 'ok' : v === 'unfaithful' ? 'notok' : 'unknown';
-  const exactMap = spans.filter((s) => !s.approx);
-  if (mustMap && verdict === 'ok' && !exactMap.length) verdict = 'notok';   // only anchored ⇒ not really formalized
-  // a notok formal box must carry at least one reason, and that reason must have a span —
-  // reuse the (guaranteed-present) box anchor so the synthesized error is still clickable.
-  if (mustMap && verdict === 'notok' && !reasons.length) { const anchor = spans.find((s) => s.approx) || spans[0]; const rr = { text: 'Not formalized — no exact Lean counterpart.' }; if (anchor) Object.assign(rr, anchor); reasons.push(rr); }
+  if (mustMap && verdict === 'ok' && !spans.length) verdict = 'notok';   // defensive: formal boxes get a span above, so this rarely triggers
+  // a notok formal box always carries >=1 reason; reuse a box span so it's clickable.
+  if (mustMap && verdict === 'notok' && !reasons.length) { const rr = { text: 'Not formalized — no faithful Lean counterpart.' }; if (spans[0]) Object.assign(rr, spans[0]); reasons.push(rr); }
   return { verdict, reasons, spans };
 }
 // Attach verdict (+per-reason spans, +box mapping spans) to a box in place. A formal box
-// stores its box-level mapping as box.lean.spans (UI click jumps/highlights; entries may
-// carry approx:true for anchors), or box.lean.none if even an anchor was unavailable.
-// Each reason is {text, file?, start?, end?, approx?}. org boxes carry no box.lean.
+// stores its box-level mapping as box.lean.spans (UI click jumps/highlights), or
+// box.lean.none if it maps to nothing. Each reason is {text, file?, start?, end?}. org
+// boxes carry no box.lean.
 function judgeBox(b, tag) {
   const { start, end } = b.pieces[0];
   const concrete = concreteOf(b.label);
@@ -410,7 +401,8 @@ function segmentRegion(parentBox, tag) {
   const allowedSet = new Set(allowedStr);
   const fallback = allowedSet.has('organizer-section') ? ['organizer-section'] : allowedSet.has('commentary') ? ['commentary'] : allowedStr[0].split('.');
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'segment.md'), 'utf8');
-  const prompt = tmpl.replace('{{NL}}', NL.slice(lo, hi)).replace('{{LABELS}}', allowedStr.join(', '));
+  const parentLabel = concreteOf(parentBox.label) || 'section';
+  const prompt = tmpl.replace('{{PARENT_LABEL}}', parentLabel).replace('{{FULL_NL}}', NL).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{NL}}', NL.slice(lo, hi)).replace('{{LABELS}}', allowedStr.join(', '));
   console.error(`  [segment ${tag}] [${lo},${hi}) · ${allowedStr.length} allowed label-paths`);
   const parts = arrayCall(prompt, 'segment_' + tag);
   const segSid = LAST_SID;   // the session that produced this segmentation (for resume)

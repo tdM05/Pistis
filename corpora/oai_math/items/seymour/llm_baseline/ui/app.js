@@ -336,14 +336,14 @@ function clearLean(){ const b=selId&&find(selId); if(!b)return; delete b.lean; m
 async function jumpToLean(b){ const spans=leanSpans(b); if(!spans.length) return; const first=spans[0];
   if(first.file!==LEAN_FILE) await showLeanFile(first.file);
   paintLeanHighlights();   // clear (keeps any live flash)
-  spans.forEach((p)=>{ if(p.file===LEAN_FILE) paintLeanRange(p.start,p.end,SEL_OUTLINE,{sel:true, dep:!!p.approx}); });
+  spans.forEach((p)=>{ if(p.file===LEAN_FILE) paintLeanRange(p.start,p.end,SEL_OUTLINE,{sel:true}); });
   const el=[...$('leanCode').querySelectorAll('.lean-src')].reverse().find((s)=>+s.dataset.start<=first.start);
   if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); }
-// jump to / highlight ONE span {file,start,end,approx?} — used by per-reason rows so each
-// faithfulness error scrolls to its own Lean location. approx anchors are drawn striped.
+// jump to / highlight ONE span {file,start,end} — used by per-reason rows so each
+// faithfulness error scrolls to its own Lean location.
 async function jumpToSpan(p){ if(!p||p.file==null) return; if(p.file!==LEAN_FILE) await showLeanFile(p.file);
   paintLeanHighlights();
-  paintLeanRange(p.start,p.end,SEL_OUTLINE,{sel:true, dep:!!p.approx});
+  paintLeanRange(p.start,p.end,SEL_OUTLINE,{sel:true});
   const el=[...$('leanCode').querySelectorAll('.lean-src')].reverse().find((s)=>+s.dataset.start<=p.start);
   if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); }
 
@@ -1633,10 +1633,10 @@ function openReasonPopup(id){ const b=find(id); if(!b||!(b.verdict==='ok'||b.ver
     if(mapped){ mp.style.cursor='pointer'; mp.title='jump to the Lean spans'; mp.onclick=()=>{ jumpToLean(b); }; }
     card.appendChild(mp); }
   const sub=document.createElement('div'); sub.style.cssText='font:11px var(--mono);color:#999;margin:6px 0 4px;text-transform:uppercase;letter-spacing:.05em';
-  // reason is a LIST of distinct faithfulness errors. Each entry is now an object
-  // {text, file?, start?, end?, approx?} — text is one sentence, and the span points to
-  // the offending Lean fragment (dashed = approx anchor "where it should be"). Legacy
-  // trees may carry bare strings. Each error row with a span is clickable → jumps to it.
+  // reason is a LIST of distinct faithfulness errors. Each entry is an object
+  // {text, file?, start?, end?} — text is one sentence, and the span (if any) points to
+  // the offending Lean fragment. Legacy trees may carry bare strings. Each error row with
+  // a span is clickable → jumps to it.
   const reasons=(Array.isArray(b.reason)?b.reason:(b.reason?[b.reason]:[])).map((r)=>(typeof r==='string'?{text:r}:r)).filter((r)=>r&&r.text);
   const withSpan=reasons.filter((r)=>r.file!=null).length;
   sub.textContent="LLM's reason"+(reasons.length>1?`s (${reasons.length})`:'')+(withSpan?' — click a row to jump to its Lean span':''); card.appendChild(sub);
@@ -1647,9 +1647,9 @@ function openReasonPopup(id){ const b=find(id); if(!b||!(b.verdict==='ok'||b.ver
       const span=r.file!=null;
       const txt=document.createElement('span'); txt.textContent=r.text; li.appendChild(txt);
       if(span){ const chip=document.createElement('span');
-        chip.style.cssText='margin-left:6px;font:11px var(--mono);color:'+(r.approx?'#b45309':'#0366d6')+';cursor:pointer;border:1px solid '+(r.approx?'#f59e0b':'#0366d6')+';border-radius:3px;padding:0 4px;'+(r.approx?'border-style:dashed;':'');
-        chip.textContent=(r.approx?'≈ ':'→ ')+r.file.replace(/^lean\//,'');
-        chip.title=(r.approx?'approximate anchor — where this should be':'jump to the offending Lean span');
+        chip.style.cssText='margin-left:6px;font:11px var(--mono);color:#0366d6;cursor:pointer;border:1px solid #0366d6;border-radius:3px;padding:0 4px;';
+        chip.textContent='→ '+r.file.replace(/^lean\//,'');
+        chip.title='jump to the offending Lean span';
         chip.onclick=(e)=>{ e.stopPropagation(); jumpToSpan(r); };
         li.appendChild(chip); }
       ol.appendChild(li); });

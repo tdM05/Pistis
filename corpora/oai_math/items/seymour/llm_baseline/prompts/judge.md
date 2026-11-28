@@ -1,15 +1,22 @@
-Is this {{LABEL}} from a math paper faithfully formalized in the Lean below?
+Is this {{LABEL}} from a math paper faithfully formalized in the LEAN below?
 
-TEXT:
+Blocks below: WHOLE PDF TEXT and PAPER LATEX SOURCE are reference only (the PDF math is garbled — flattened scripts, split symbols — so read it via PAPER LATEX SOURCE). CLAIM is what you judge. LEAN is what you check it against.
+
+===== WHOLE PDF TEXT (reference) =====
+{{FULL_NL}}
+
+===== PAPER LATEX SOURCE (reference) =====
+{{SOURCE}}
+
+===== CLAIM — a slice of WHOLE PDF TEXT; this is what you judge =====
 {{NL}}
 
-LEAN:
+===== LEAN =====
 {{LEAN}}
 
-A SPAN is {"file","target","context"}: `file` is one of the Lean files above (the name shown after `----- FILE:`), `target` is an exact verbatim Lean substring from that file, and `context` is a LARGER verbatim substring of the SAME file that contains `target` exactly once (so it locates unambiguously). A single symbol (e.g. `=`) is a valid `target` — use `context` to pin which occurrence. Copy both verbatim (same characters, spacing, symbols). Add `"approx": true` when the span is only an ANCHOR for where something SHOULD be, not a real counterpart.
+A span is {"file","target","context"}: `file` = a file in LEAN (the name after `----- FILE:`), `target` = a verbatim substring of it, `context` = a larger verbatim substring of it containing `target` exactly once.
 
-`lean_spans` = where this TEXT maps in the Lean. If it is formalized, give the exact span(s). If NOTHING in the Lean corresponds, give exactly ONE approx anchor span marking where it should be.
+`lean_spans`: where the CLAIM maps in LEAN — if unfaithful, where it IS (wrong) or where it SHOULD be. Give at least one; use `[]` only if the CLAIM is an organizer-section.
+`reason`: one entry per distinct error, each a one-sentence `text` plus a span (the offending LEAN, or where the missing thing should be); [] if faithful.
 
-`reason` = a JSON array with ONE entry per DISTINCT faithfulness error. Each entry is {"text","file","target","context","approx"}: `text` is exactly one sentence (one reason — make it a long single sentence if it is truly one reason, but never merge two reasons), and the span points to the offending Lean fragment, or an approx anchor marking where a missing thing belongs. If the TEXT is faithful, `reason` is [].
-
-Reply ONLY with JSON: {"lean_spans": [{"file":"...","target":"...","context":"...","approx":false}, ...], "verdict": "faithful" | "unfaithful", "reason": [{"text":"...","file":"...","target":"...","context":"...","approx":false}, ...]}
+Reply ONLY with JSON: {"lean_spans": [{"file","target","context"}, ...], "verdict": "faithful"|"unfaithful", "reason": [{"text","file","target","context"}, ...]}

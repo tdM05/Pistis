@@ -9,17 +9,21 @@
 # headless CLI returns only the final answer).
 #
 # USAGE:
-#   python3 view_transcript.py <path-to-transcript.json>   [--plain]
+#   python3 view_transcript.py <path-to-transcript.json>  [expand flags] [--plain]
 # The path is whatever the UI right-click shows (relative to the llm_baseline dir,
 # or absolute). DEFAULT = a colored full-screen pager (less) that STARTS AT THE TOP:
 #   scroll with mouse-wheel / ↑↓ / PgUp-PgDn / Space,  /=search,  g=top G=end,  q=quit.
 #   To COPY text here, hold SHIFT and drag-select (the pager owns the plain mouse for
 #   wheel-scroll). Or use --plain:
-#   --plain  → print straight to the terminal (no pager) so plain drag-select + copy
-#              work directly; good for pasting chunks elsewhere.
+#   --plain  → print straight to the terminal (no pager) so plain drag-select + copy.
+# The big prompt blocks are COLLAPSED by default (whole PDF text, LaTeX source, the
+# region/claim box, and the Lean). Expand them with:
+#   --pdf   whole ctrl+c PDF text      --tex / --latex   LaTeX source
+#   --region  the region/claim box     --lean   the Lean      --full  everything
 # =============================================================================
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -51,60 +55,75 @@ def resolve(p):
     return p
 
 
-def _marker(line):
-    """The data-block markers used by the prompts: a standalone `TEXT:` starts the
-    NL source, a standalone `LEAN:` starts the Lean. Returns 'nl'/'lean' or None."""
+# big data blocks in the prompts, keyed by section → the flag that expands them.
+SECTION_FLAG = {"pdf": "--pdf", "tex": "--tex", "lean": "--lean", "region": "--region", "other": "--full"}
+
+
+def _section(line):
+    """Start of a big data block. New prompts use `===== HEADER =====`; old ones used a
+    standalone `TEXT:` / `LEAN:`. Returns (kind, header_text) or None.
+    kinds: pdf (whole ctrl+c text / a REGION/CLAIM), tex (LaTeX source), lean, region."""
     t = line.strip()
+    m = re.match(r"^={3,}\s*(.*?)\s*={3,}$", t)
+    if m:
+        h = m.group(1).upper()
+        # check REGION/CLAIM before PDF — their headers mention "PDF text" parenthetically
+        if "LEAN" in h:
+            return ("lean", t)
+        if "LATEX" in h or "SOURCE" in h:
+            return ("tex", t)
+        if "REGION" in h or "CLAIM" in h:
+            return ("region", t)
+        if "PDF" in h:
+            return ("pdf", t)
+        return ("other", t)
     if t == "TEXT:":
-        return "nl"
+        return ("pdf", t)
     if t == "LEAN:":
-        return "lean"
+        return ("lean", t)
     return None
 
 
 def _is_tail(line):
-    """A line that ends a data block: the trailing instructions after the data
-    (they start with `Reply ONLY` or a backtick, never present inside NL/Lean)."""
+    """A line that ENDS a data block: the trailing instructions after it (never present
+    inside the PDF text / LaTeX / Lean)."""
     t = line.strip()
-    return t.startswith("Reply ONLY") or t.startswith("`")
+    return (t.startswith("Reply ONLY") or t.startswith("`") or t.startswith("A SPAN is")
+            or t.startswith("For each part"))
 
 
-def fold_prompt(prompt, show_nl, show_lean):
-    """Render the prompt, but COLLAPSE the big data blocks to a one-line placeholder
-    unless expanded. The NL source follows a `TEXT:` line and the Lean follows a
-    `LEAN:` line; each block runs until the next marker or the trailing instructions.
-    Everything else (the instructions) stays visible."""
+def fold_prompt(prompt, show):
+    """Render the prompt, COLLAPSING each big data block to a one-line placeholder unless
+    its flag is in `show` (a dict kind->bool). A block runs from its header to the next
+    header or the trailing instructions. Everything else (the instructions) stays visible."""
     out = []
     i = 0
     lines = prompt.split("\n")
     n = len(lines)
     while i < n:
-        ln = lines[i]
-        kind = _marker(ln)
-        if kind:
-            # collect the block body: until the next marker or a tail instruction
+        sec = _section(lines[i])
+        if sec:
+            kind, hdr = sec
             j = i + 1
-            while j < n and not _marker(lines[j]) and not _is_tail(lines[j]):
+            while j < n and not _section(lines[j]) and not _is_tail(lines[j]):
                 j += 1
             body = lines[i + 1:j]
-            show = show_nl if kind == "nl" else show_lean
-            out.append(col("tool", "  " + ln.strip()))
-            if not show:
+            out.append(col("tool", "  " + hdr))
+            if not show.get(kind, False):
                 nchars = sum(len(b) for b in body)
-                flag = "--nl" if kind == "nl" else "--lean"
+                flag = SECTION_FLAG.get(kind, "--full")
                 out.append(col("meta", f"    ⟨ collapsed · {len(body)} lines, {nchars} chars · expand with {flag} (or --full) ⟩"))
             else:
                 out += [col("user", "  " + b) for b in body]
             i = j
             continue
-        out.append(col("user", "  " + ln))
+        out.append(col("user", "  " + lines[i]))
         i += 1
     return out
 
 
-def render(d, path, show_nl=False, show_lean=False):
+def render(d, path, show):
     sep = col("sep", "─" * 78)
-    folded = (not show_nl) or (not show_lean)
     lines = [
         col("hdr", " READ-ONLY TRANSCRIPT — verbatim prompt + reply · nothing is running/spent "),
         col("meta", f" file:  {path}"),
@@ -127,11 +146,11 @@ def render(d, path, show_nl=False, show_lean=False):
             if bits:
                 extra = "  (" + ", ".join(bits) + ")"
         lines.append(col("meta", f" mode:  {mode}{extra}"))
-    if folded:
-        lines.append(col("meta", " NL source / Lean folded by default — expand with --nl, --lean, or --full"))
+    if not all(show.values()):
+        lines.append(col("meta", " big blocks folded — expand: --pdf (ctrl+c text) · --tex (LaTeX) · --region (box) · --lean · --full"))
     lines += [sep, "",
               col("user", "❯ PROMPT") + col("meta", "  — verbatim, exactly what the LLM was asked")]
-    lines += fold_prompt(d.get("prompt", "") or "(none)", show_nl, show_lean)
+    lines += fold_prompt(d.get("prompt", "") or "(none)", show)
     lines += ["", col("assistant", "● REPLY") + col("meta", "  — verbatim, the model's final output")]
     for ln in (d.get("reply", "") or "(none)").split("\n"):
         lines.append(col("assistant", "  " + ln))
@@ -169,9 +188,14 @@ def main():
     except FileNotFoundError:
         print(f"not found: {args[0]}"); return 1
     full = "--full" in sys.argv
-    show_nl = full or "--nl" in sys.argv
-    show_lean = full or "--lean" in sys.argv
-    text = render(d, path, show_nl=show_nl, show_lean=show_lean)
+    show = {
+        "pdf": full or "--pdf" in sys.argv or "--nl" in sys.argv,   # --nl kept as alias
+        "tex": full or "--tex" in sys.argv or "--latex" in sys.argv,
+        "region": full or "--region" in sys.argv,
+        "lean": full or "--lean" in sys.argv,
+        "other": full,
+    }
+    text = render(d, path, show)
     # Default: colored full-screen pager starting at the top. --plain dumps to the
     # terminal (for easy plain drag-select + copy).
     if "--plain" in sys.argv or not sys.stdout.isatty():
