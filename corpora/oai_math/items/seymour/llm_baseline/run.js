@@ -34,7 +34,10 @@ const argv = process.argv.slice(2);
 // the working tree had uncommitted changes, so the commit alone doesn't fully pin the code.
 const git = (a) => { try { return execFileSync('git', a, { cwd: DIR }).toString().trim(); } catch (_) { return null; } };
 const COMMIT = git(['rev-parse', 'HEAD']);
-const PORCELAIN = git(['status', '--porcelain']);
+// dirty = uncommitted changes to THIS experiment's code (the llm_baseline dir), EXCLUDING
+// the generated findings/ outputs — a run writes its own tracked findings/tree.level*.json
+// mirror, which must not count as a dirty working tree.
+const PORCELAIN = git(['status', '--porcelain', '--', '.', ':(exclude)findings']);
 const DIRTY = PORCELAIN === null ? null : PORCELAIN.length > 0;
 const getFlag = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const level = Number(getFlag('level', '1'));
