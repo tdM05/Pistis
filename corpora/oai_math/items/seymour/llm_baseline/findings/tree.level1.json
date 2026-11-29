@@ -35,16 +35,58 @@
           "pieces": [
             {
               "start": 299,
-              "end": 6552
+              "end": 865
             }
           ],
           "children": [],
           "verdict": "ok",
           "reason": [],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/002_judge_b3.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/002_judge_b3.json"
         },
         {
           "id": "b4",
+          "label": [
+            "theorem"
+          ],
+          "pieces": [
+            {
+              "start": 865,
+              "end": 965
+            },
+            {
+              "start": 31800,
+              "end": 32029
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/Main.lean",
+                "start": 288,
+                "end": 695
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/003_judge_b4.json"
+        },
+        {
+          "id": "b5",
+          "label": [
+            "commentary"
+          ],
+          "pieces": [
+            {
+              "start": 965,
+              "end": 6552
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "b6",
           "label": [
             "organizer-section"
           ],
@@ -57,10 +99,10 @@
           "children": [],
           "verdict": "ok",
           "reason": [],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/003_judge_b4.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/004_judge_b6.json"
         },
         {
-          "id": "b5",
+          "id": "b7",
           "label": [
             "organizer-section"
           ],
@@ -73,26 +115,26 @@
           "children": [],
           "verdict": "ok",
           "reason": [],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/004_judge_b5.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/005_judge_b7.json"
         },
         {
-          "id": "b6",
+          "id": "b8",
           "label": [
             "organizer-section"
           ],
           "pieces": [
             {
               "start": 27401,
-              "end": 32029
+              "end": 31800
             }
           ],
           "children": [],
           "verdict": "ok",
           "reason": [],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/005_judge_b6.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/006_judge_b8.json"
         },
         {
-          "id": "b7",
+          "id": "b9",
           "label": [
             "organizer-section"
           ],
@@ -106,16 +148,16 @@
           "verdict": "notok",
           "reason": [
             {
-              "text": "Corollary 5.1's weighted second-neighborhood forms — the vertex-weighting conclusions (i),(ii) with Farkas'/Seacrest's equivalences and the arc-weighting conclusion (iii) with βw_v(s) — are entirely absent from the Lean development, which ends at the unweighted main theorem `exists_goodVertex` and never introduces any weighting η, arc weighting w, or Seacrest equivalence.",
+              "text": "Corollary 5.1 (the weighted second-neighborhood forms — vertex weightings η, arc weightings w, βw_v(s), the Farkas-lemma construction, and Seacrest's equivalences) is not formalized anywhere in the Lean; the corpus only proves the unweighted main theorem (exists_goodVertex), so the claimed section has no corresponding Lean declaration.",
               "file": "lean/Main.lean",
-              "start": 359,
+              "start": 288,
               "end": 384
             }
           ],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/006_judge_b7.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/007_judge_b9.json"
         },
         {
-          "id": "b8",
+          "id": "b10",
           "label": [
             "organizer-section"
           ],
@@ -129,16 +171,16 @@
           "verdict": "notok",
           "reason": [
             {
-              "text": "Section 6's Corollary 6.1 (non-neighbors and directed cycles: the bounds d⁺(v) ≤ |Z(v)|, n-1 ≥ 2d⁺(v)+d⁻(v), the n/3 minimum-degree directed-triangle result, and the girth-four n ≥ 3r+1 bound) is entirely absent from the Lean development, which stops at Theorem 1.1 (exists_goodVertex) and never defines in-neighborhoods, non-neighbors Z(v), directed 3-cycles, girth, or any of these consequences.",
+              "text": "Corollary 6.1 and its entire content (in-neighbors N₁⁻, d±, δ±, non-neighbors Z(v), the no-directed-3-cycle degree/order bounds, the δ±≥n/3 ⟹ directed triangle result, and the girth-four order bound) are not formalized anywhere in the LEAN; the formalization stops at the main theorem Theorem 1.1.",
               "file": "lean/Main.lean",
               "start": 288,
               "end": 384
             }
           ],
-          "transcript": "findings/runs/2026-11-28T22-35-12-485Z_us-anthropic-claude-opus-4-8_headless_dniy/transcripts/007_judge_b8.json"
+          "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/008_judge_b10.json"
         },
         {
-          "id": "b9",
+          "id": "b11",
           "label": [
             "commentary"
           ],
