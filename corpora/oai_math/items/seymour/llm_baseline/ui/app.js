@@ -2063,10 +2063,13 @@ let BASEDIR='';   // absolute llm_baseline dir (from the served tree) → cwd-in
 function treeQS(n){ return 'level='+n+(CUR_RUN?'&run='+encodeURIComponent(CUR_RUN):''); }
 function currentLevels(){ const r=RUNS.find((x)=>x.id===CUR_RUN); return (r&&r.levels&&r.levels.length)?r.levels:null; }
 async function fetchTreeForLevel(n){ try{ return await fetch('../tree.json?'+treeQS(n),{cache:'no-store'}).then((r)=>r.ok?r.json():null); }catch(_){ return null; } }
-function runLabel(r){ const when=r.when?String(r.when).replace('T',' ').slice(0,16):''; return [r.mode||'?', r.model||'?', when].filter(Boolean).join(' · '); }
+function runLabel(r){ const when=r.when?String(r.when).replace('T',' ').slice(0,16):''; const focus=r.seed?`focus ${r.seed.box}`:''; return [focus, r.mode||'?', r.model||'?', when].filter(Boolean).join(' · '); }
 function updateRunInfo(meta){ const el=$('runInfo'); if(!el) return; const r=meta||RUNS.find((x)=>x.id===CUR_RUN);
   if(!r||!r.mode){ el.textContent=''; el.className='runinfo'; return; }
-  el.textContent=(r.mode||'?').toUpperCase()+' · '+(r.model||'?')+(r.leanBuild?' · lean-build':'');
+  // seed meta (from /runs) isn't on the per-tree _run payload; fall back to the RUNS row.
+  const seed=r.seed||(RUNS.find((x)=>x.id===(r.id||CUR_RUN))||{}).seed;
+  const focus=seed?`  ·  focus ${seed.box}${seed.asLabel?` as ${seed.asLabel}`:''} ← ${String(seed.fromRun).slice(0,19)}`:'';
+  el.textContent=(r.mode||'?').toUpperCase()+' · '+(r.model||'?')+(r.leanBuild?' · lean-build':'')+focus;
   el.className='runinfo '+(r.mode==='agentic'?'agentic':'headless'); }
 function adoptTree(t){ BASEDIR=(t&&t._basedir)||BASEDIR; ROOT=(t&&t.children)?t:{id:'root',pieces:[],children:[]};
   if(t&&t._run) updateRunInfo(t._run);   // server-attached run meta is authoritative

@@ -95,6 +95,7 @@ def runs_list():
             "builtLevel": built,
             "levels": levels or ([built] if isinstance(built, int) and built >= 0 else []),
             "levelStats": meta.get("levels") or {},
+            "seed": meta.get("seed"),   # focused run: {fromRun, box, fromCommit, fromLabel, asLabel}
         })
     return out
 

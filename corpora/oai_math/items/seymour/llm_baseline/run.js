@@ -8,9 +8,10 @@
 // COMMANDS:
 //   run:     node run.js --level N
 //   resume:  node run.js --continue <run-folder> --level N   (deepen an existing run)
+//   focus:   node run.js --from <run-id> --box <boxId> --level N   (new run rooted at one box)
 //
 // FLAGS (name — default — meaning):
-//   --level N          1       tree depth to build (0 = whole paper as one box).
+//   --level N          1       tree depth to build (0 = root box judged as-is).
 //   --model ID         us.anthropic.claude-opus-4-8   which model to call.
 //   --mode M           headless   headless = no tools (pure naive baseline);
 //                                  agentic  = grant read-only Read/Grep/Glob tools.
@@ -18,6 +19,9 @@
 //   --retries K        2       clarify retries before a required span/boundary ABORTS.
 //   --continue DIR     —       resume+deepen the run in DIR (else a new run folder).
 //   --allow-mismatch   off     allow --continue under a different model/mode/commit.
+//   --from RUN_ID      —       seed a NEW focused run from a box of run RUN_ID (with --box).
+//   --box BOX_ID       —       which box of --from to root the focused run at (level 0 = it).
+//   --as LABEL         —       reinterpret the seed box's label (e.g. commentary → definition).
 
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -65,6 +69,17 @@ function modeArgs() { return MODE === 'agentic' ? ['--allowedTools', AGENTIC_TOO
 // NOTE: this is DISTINCT from the claude --resume used inside a call for disambiguation.
 const CONTINUE_DIR = getFlag('continue', null);
 const ALLOW_MISMATCH = argv.includes('--allow-mismatch');
+// Focused sub-experiment: seed a NEW run from ONE box of an existing run, re-based so that
+// box is the root — level 0 judges it as-is (today's level-0 behavior, just on this box),
+// level 1 splits it once, etc. Lets you probe how a single section deepens before a full
+// run. --from <run-id> --box <boxId>; optional --as <label> reinterprets the seed box's
+// label (e.g. treat a commentary as a definition) so an otherwise-terminal box can decompose.
+const FROM_RUN = getFlag('from', null);
+const FROM_BOX = getFlag('box', null);
+const AS_LABEL = getFlag('as', null);
+if (!!FROM_RUN !== !!FROM_BOX) { console.error(`--from <run-id> and --box <boxId> must be given together`); process.exit(1); }
+if (FROM_RUN && CONTINUE_DIR) { console.error(`--from (seed a new focused run) and --continue (resume an existing one) are mutually exclusive`); process.exit(1); }
+if (AS_LABEL && !FROM_RUN) { console.error(`--as <label> only applies with --from/--box`); process.exit(1); }
 // Optional: give the AGENTIC jail a real Lean project (its own toolchain + a BUILT
 // Mathlib) so the agent can `lake build` / inspect Mathlib. Pass the project root with
 // --lean-project <path>; it's bound into the jail at its own path (read-write — proot
@@ -99,6 +114,10 @@ const needsMap = (c) => !isComm(c) && !isOrg(c);        // non-comm, non-org = f
 const needsVerdict = (c) => !isComm(c);                 // judge every non-comm box
 // A box can be split further iff its concrete label is NOT a leaf label and not comm.
 const canSplit = (c) => !isComm(c) && !C.isLeafLabel(c);
+if (AS_LABEL) {
+  const known = new Set([...Object.keys(SCHEMA.ISA || {}), ...Object.values(SCHEMA.ISA || {}).flat(), ...Object.keys(SCHEMA.HASA || {}), ...Object.values(SCHEMA.HASA || {}).flat(), ...(SCHEMA.ROOT_SLOTS || [])]);
+  if (!known.has(AS_LABEL)) { console.error(`--as: '${AS_LABEL}' is not a schema label. Known: ${[...known].sort().join(', ')}`); process.exit(1); }
+}
 
 // Lean corpus (whole thing handed to each faithfulness judge — naive, no routing).
 const leanDir = path.join(DIR, 'lean');
@@ -156,7 +175,7 @@ if (CONTINUE_DIR) {
   RUN_DIR = path.isAbsolute(CONTINUE_DIR) ? CONTINUE_DIR : path.resolve(process.cwd(), CONTINUE_DIR);
   if (!fs.existsSync(path.join(RUN_DIR, 'tree.json'))) { console.error(`--continue: no tree.json found in ${RUN_DIR}`); process.exit(1); }
 } else {
-  RUN_DIR = path.join(DIR, 'findings', 'runs', `${RUN_TS}_${modelSlug}_${MODE}${LEAN_BUILD ? '-lb' : ''}_${Math.random().toString(36).slice(2, 6)}`);
+  RUN_DIR = path.join(DIR, 'findings', 'runs', `${RUN_TS}_${modelSlug}_${MODE}${LEAN_BUILD ? '-lb' : ''}${FROM_RUN ? `_focus-${FROM_BOX}` : ''}_${Math.random().toString(36).slice(2, 6)}`);
   fs.mkdirSync(RUN_DIR, { recursive: true });
 }
 const TRANSCRIPT_DIR = path.join(RUN_DIR, 'transcripts');
@@ -516,6 +535,7 @@ function segmentRegion(parentBox, tag) {
 // is a refinement of level N-1) and nothing is recomputed. `--continue` re-runs this
 // over a loaded tree, filling only what is missing.
 let PAPER = null;                                  // the whole-paper box (tree root content)
+let SEED = null;                                   // provenance of a focused run (--from/--box)
 const STATE = { levels: {} };                      // per-level stats, persisted to state.json
 
 function walkDepth(node, d, fn) { fn(node, d); (node.children || []).forEach((c) => walkDepth(c, d + 1, fn)); }
@@ -527,7 +547,7 @@ function persist() {
   const container = { id: 'root', pieces: [], children: [PAPER], links: [], lean: {} };
   const builtLevel = Object.keys(STATE.levels).length ? Math.max(...Object.keys(STATE.levels).map(Number)) : -1;
   writeJSONAtomic(path.join(RUN_DIR, 'tree.json'), container);
-  writeJSONAtomic(path.join(RUN_DIR, 'state.json'), { model, mode: MODE, leanBuild: LEAN_BUILD, commit: COMMIT, dirty: DIRTY, runTs: RUN_TS, builtLevel, updated: new Date().toISOString(), calls: SEQ, levels: STATE.levels, failures: FAILURES });
+  writeJSONAtomic(path.join(RUN_DIR, 'state.json'), { model, mode: MODE, leanBuild: LEAN_BUILD, commit: COMMIT, dirty: DIRTY, seed: SEED, runTs: RUN_TS, builtLevel, updated: new Date().toISOString(), calls: SEQ, levels: STATE.levels, failures: FAILURES });
 }
 
 // judge a box once (idempotent). Marks _judged so a resume never re-judges it. Records
@@ -599,6 +619,28 @@ function loadRun() {
   return paper;
 }
 
+// seed a NEW focused run from ONE box of an existing run: that box becomes this run's root
+// (depth 0), re-based so levels count from it. Its region (pieces, possibly disjoint) and
+// label are copied; --as overrides the label (full is-a path via canonPath). Children are
+// NOT copied — we deepen fresh from the box so you see current behavior.
+function loadSeed() {
+  const base = path.join(DIR, 'findings', 'runs', path.basename(FROM_RUN));
+  const tj = path.join(base, 'tree.json');
+  if (!fs.existsSync(tj)) { console.error(`--from: no run at ${base} (need tree.json)`); process.exit(1); }
+  const stored = JSON.parse(fs.readFileSync(tj, 'utf8'));
+  let found = null; (function w(n) { if (n.id === FROM_BOX) found = n; (n.children || []).forEach(w); })(stored);
+  if (!found) { console.error(`--from: box '${FROM_BOX}' not found in run ${path.basename(FROM_RUN)}`); process.exit(1); }
+  const fromLabel = Array.isArray(found.label) ? found.label.slice() : [];
+  const label = AS_LABEL ? C.canonPath(AS_LABEL) : fromLabel;
+  if (!label.length) { console.error(`--from: box '${FROM_BOX}' is unlabelled; pass --as <label>`); process.exit(1); }
+  let fromCommit = null; try { fromCommit = JSON.parse(fs.readFileSync(path.join(base, 'state.json'), 'utf8')).commit; } catch (_) {}
+  SEED = { fromRun: path.basename(FROM_RUN), box: FROM_BOX, fromCommit, fromLabel: C.labelConcrete(fromLabel) || null, asLabel: AS_LABEL || null };
+  const root = { id: nid(), label, pieces: (found.pieces || []).map((p) => ({ start: p.start, end: p.end })), children: [] };
+  root._depth = 0;
+  console.error(`[run] seeded from ${SEED.fromRun} box ${FROM_BOX} (${SEED.fromLabel}${AS_LABEL ? ` → as ${AS_LABEL}` : ''}) · region ${root.pieces.map((p) => `[${p.start},${p.end})`).join('+') || '(empty)'}`);
+  return root;
+}
+
 function main() {
   console.error(`[run] level ${level}, model ${model}, mode ${MODE}${MODE === 'agentic' ? ` (tools: ${AGENTIC_TOOLS.join(', ')})` : ''}${CONTINUE_DIR ? ` · continue ${path.basename(RUN_DIR)}` : ''} · commit ${(COMMIT || '?').slice(0, 10)}${DIRTY ? ' (dirty)' : ''}`);
   if (!CONTINUE_DIR && DIRTY) console.error(`[run] WARNING: working tree is dirty — recorded commit ${(COMMIT || '?').slice(0, 10)} does not exactly pin this run's code`);
@@ -615,6 +657,8 @@ function main() {
     Object.assign(STATE.levels, prev.levels || {});
     PAPER = loadRun();
     console.error(`[run] continued — reusing existing splits/verdicts, computing only what's missing`);
+  } else if (FROM_RUN) {
+    PAPER = loadSeed();
   } else {
     PAPER = box(['organizer-section'], 0, NL.length); PAPER._depth = 0;
   }
