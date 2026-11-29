@@ -582,16 +582,16 @@ function verifyTiling(b) {
   if (want !== have) throw new Error(`tiling mismatch under ${b.id}: children cover ${have} != parent ${want}`);
 }
 
-// a CLEAN UI copy of the subtree pruned so depth-`maxd` boxes are leaves. Leaves keep
-// verdict/reason/lean(spans)/transcript; internal nodes carry none (UI derives by rollup).
+// a CLEAN UI copy of the subtree pruned so depth-`maxd` boxes are leaves. EVERY box keeps
+// its OWN verdict/reason/lean(spans)/transcript — including an expanded (internal) node, so
+// e.g. a `definition` box still shows its whole-unit Lean mapping even when its parts are
+// visible below it. (The UI gates verdict display by label, rolling up composites, so a
+// retained verdict on an internal node does not double-count.)
 function viewAtDepth(node, d, maxd) {
   const leaf = d >= maxd || !(node.children && node.children.length);
   const out = { id: node.id, label: node.label, pieces: node.pieces, children: [] };
-  if (leaf) {
-    for (const k of ['verdict', 'reason', 'lean', 'transcript']) if (node[k] !== undefined) out[k] = node[k];
-  } else {
-    out.children = node.children.map((c) => viewAtDepth(c, d + 1, maxd));
-  }
+  for (const k of ['verdict', 'reason', 'lean', 'transcript']) if (node[k] !== undefined) out[k] = node[k];
+  if (!leaf) out.children = node.children.map((c) => viewAtDepth(c, d + 1, maxd));
   return out;
 }
 // write the level-N view (run folder + the viewer's default findings/ location) and
@@ -654,6 +654,7 @@ function main() {
     if (mism.length && !ALLOW_MISMATCH) { console.error(`[run] FATAL: --continue params differ from the run (${mism.join('; ')}). Re-run with --allow-mismatch to override.`); process.exit(1); }
     if (DIRTY) console.error(`[run] WARNING: working tree is dirty — the recorded commit ${(COMMIT || '?').slice(0, 10)} does not exactly pin the code of this run`);
     if (mism.length) console.error(`[run] WARNING: continuing with changed ${mism.join('; ')}`);
+    SEED = prev.seed || null;   // preserve focus provenance across resumes (else persist wipes it)
     Object.assign(STATE.levels, prev.levels || {});
     PAPER = loadRun();
     console.error(`[run] continued — reusing existing splits/verdicts, computing only what's missing`);
