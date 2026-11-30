@@ -109,6 +109,14 @@ body.resizing{cursor:col-resize;user-select:none;}
 .structbadge{flex:none;font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;cursor:help;}
 .structbadge.sv-ok{color:#1f9d55;}
 .structbadge.sv-notok{color:#fff;background:#c0392b;}
+.structbadge.sv-unknown{color:#fff;background:#9ca3af;}
+/* rolled-up "✗N below" on a parent: outlined (derived), not solid (own verdict) */
+.structbadge.sv-rollup{color:#c0392b;background:#fdecea;border:1px solid #c0392b;cursor:pointer;}
+.faithrow{cursor:pointer;padding:6px 4px;border-top:1px solid #eee;}
+.faithrow:hover{background:#fafafa;}
+.faithrow .frpath{font:11px var(--mono);color:#475569;}
+.faithrow .frname{font-size:12px;color:#333;margin:1px 0;}
+.faithrow .frwhy{font-size:12px;color:#c0392b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .faithov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;}
 .faithcard{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:16px 18px;max-width:560px;width:90%;max-height:80vh;overflow:auto;}
 .faithcard .faithhd{font-weight:700;color:#c0392b;margin-bottom:10px;font-size:14px;}

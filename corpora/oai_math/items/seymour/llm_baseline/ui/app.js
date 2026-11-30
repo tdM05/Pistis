@@ -289,11 +289,21 @@ function isJudgeable(n){ const c=labelConcrete(n.label); return c!=null && isLea
 //  judgeable (leaf label) → its stored n.verdict (unset if none)
 //  else                   → rollup over children: any notok ⇒ notok;
 //                           else all ok ⇒ ok; else undecidable (incl. no children)
-function verdictOf(n){ if(isJudgeable(n)) return n.verdict||'unset';
-  if(!n.children||!n.children.length) return 'undecidable';
+// BASELINE: the LLM stores its verdict on ANY box it judged (not only leaf labels), and
+// an expanded box keeps its own verdict. So: own ✗ always wins; otherwise roll up over
+// the non-commentary children (commentary is never judged, so it must not make a parent
+// 'undecidable'); a childless box falls back to its own verdict.
+function verdictOf(n){ const own=n.verdict==='unknown'?'undecidable':n.verdict;
+  const kids=(n.children||[]).filter((c)=>labelConcrete(c.label)!=='commentary');
+  if(!kids.length) return own||(isJudgeable(n)?'unset':'undecidable');
+  if(own==='notok') return 'notok';
   let anyNotok=false, allOk=true;
-  for(const c of n.children){ const v=verdictOf(c); if(v==='notok')anyNotok=true; if(v!=='ok')allOk=false; }
+  for(const c of kids){ const v=verdictOf(c); if(v==='notok')anyNotok=true; if(v!=='ok')allOk=false; }
   if(anyNotok) return 'notok'; if(allOk) return 'ok'; return 'undecidable'; }
+// BASELINE: every STRICT descendant of n whose OWN verdict is ✗ (in tree order). This
+// drives the rolled-up ✗N badge on parents and the list popup it opens.
+function unfaithfulBelow(n,out){ out=out||[];
+  (n.children||[]).forEach((c)=>{ if(c.verdict==='notok') out.push(c); unfaithfulBelow(c,out); }); return out; }
 // set/toggle a box's verdict. Clicking the active verdict again clears it.
 function setVerdict(v){ const b=selId&&find(selId); if(!b){flash('select a box first');return;}
   if(!isJudgeable(b)){flash('only leaf-label (has-a base) boxes are judged — others derive');return;}
@@ -1117,12 +1127,19 @@ function treeRow(node,isRoot){
   // with no verdict (commentary / not judged) get no badge — so the tree scans at a
   // glance for what worked vs what didn't.
   if(!isRoot && (node.verdict==='ok'||node.verdict==='notok'||node.verdict==='unknown')){ const v=node.verdict;
-    const w=document.createElement('span'); w.className='structbadge sv-'+(v==='unknown'?'notok':v);
+    const w=document.createElement('span'); w.className='structbadge sv-'+v;
     w.textContent=(v==='notok'?'✗':v==='ok'?'✓':'?');
-    if(v==='unknown'){ w.style.background='#9ca3af'; w.style.borderColor='#9ca3af'; }
     w.style.cursor='pointer'; w.title=(v==='ok'?'faithful':v==='notok'?'NOT faithful':'no verdict (judge output unparseable)')+' — click for the LLM’s reason';
     w.onclick=(e)=>{ e.stopPropagation(); openReasonPopup(node.id); };
     row.appendChild(w); }
+  // ROLLED-UP badge: ✗N = N unfaithful boxes somewhere beneath this one (shown even when
+  // the parent is collapsed, so the tree scans at a glance). Click → list of them.
+  if(!isRoot && node.children && node.children.length){ const bad=unfaithfulBelow(node);
+    if(bad.length){ const w=document.createElement('span'); w.className='structbadge sv-rollup';
+      w.textContent='✗'+bad.length+' below';
+      w.title=`${bad.length} unfaithful box${bad.length>1?'es':''} beneath this one — click to list them`;
+      w.onclick=(e)=>{ e.stopPropagation(); openUnfaithfulList(node.id); };
+      row.appendChild(w); } }
   // STRUCTURAL-FAITHFULNESS badge: computed by the align run, persisted. Green =
   // structurally ok (necessary conditions hold, ASSUMING atoms faithful); red = a
   // necessary condition is violated (shape / order / var inconsistency) + reason.
@@ -1157,7 +1174,7 @@ function treeRow(node,isRoot){
   // verdict — green=ok, red=not ok, grey=undecidable/unjudged. Leaves are solid,
   // derived parents are outlined. Nothing shows on unmapped boxes.
   if(!isRoot && node.lean){ const lb=document.createElement('span');
-    const v=verdictOf(node); const judged=isJudgeable(node);
+    const v=verdictOf(node); const judged=node.verdict!=null&&!(node.children&&node.children.length);
     lb.className='leanbadge '+v+(judged?' leafv':' derived');
     const nsp=leanSpans(node).length;
     lb.textContent=node.lean.none?'∅':('λ'+(nsp>1?nsp:''));
@@ -1488,13 +1505,20 @@ function renderLevelTab(){ const host=$('folView'); if(!host) return; host.inner
   statRow(host,'· commentary', c.comm, '#b6bcc6');
   statRow(host,'judged leaves', c.judged);
   statRow(host,'total leaves', c.leaves);
+  // every ✗ box at this level (leaves + expanded boxes that kept their own ✗), clickable.
+  const bad=unfaithfulBelow(ROOT);
+  if(bad.length){ const bl=document.createElement('div'); bl.className='freasonlabel'; bl.textContent=`unfaithful boxes (${bad.length})`; host.appendChild(bl);
+    bad.forEach((n)=>{ const row=document.createElement('div'); row.className='faithrow';
+      const p=document.createElement('div'); p.className='frpath'; p.textContent=locPath(ROOT,n)||n.id; row.appendChild(p);
+      const t=document.createElement('div'); t.className='frname'; t.textContent=n.id+' · '+label(n)+((n.children&&n.children.length)?'  (expanded)':''); row.appendChild(t);
+      row.onclick=()=>{ selectBox(n.id); openReasonPopup(n.id); };
+      host.appendChild(row); }); }
   const segs=(ROOT && ROOT._segment_transcripts) || [];
   const lab=document.createElement('div'); lab.className='freasonlabel'; lab.textContent=`segmentation transcripts (${segs.length})`; host.appendChild(lab);
   if(!segs.length){ const n=document.createElement('div'); n.className='folnone'; n.textContent='(none found for this level)'; host.appendChild(n); }
   segs.forEach((s)=>{ copyField(host,'seg '+s.tag, s.path);
     copyField(host,'view cmd', 'python3 '+(BASEDIR?BASEDIR.replace(/\/$/,'')+'/':'')+'view_transcript.py '+s.path); });
 }
-let ALL_STATS_FOR=null;   // cache the level we last summarized "all" against
 async function renderAllTab(){ const host=$('folView'); if(!host) return; host.innerHTML='';
   const title=$('rightFolTitle'); if(title) title.textContent='all levels · stats';
   const note=document.createElement('div'); note.className='folnone'; note.textContent='summarizing all levels…'; host.appendChild(note);
@@ -1611,6 +1635,29 @@ function openFaithPopup(id){ const b=find(id); if(!b||!b.lean||b.lean.v!=='notok
   const go=document.createElement('span'); go.className='er'; go.style.cssText='cursor:pointer;color:#2563eb;'; go.textContent='select box ⇢'; go.onclick=()=>{ selectBox(id); if(pieces(b).length) scrollToChar(pieces(b)[0].start); if(b.lean&&!b.lean.none) jumpToLean(b); closeFaithPopup(); };
   const cl=document.createElement('span'); cl.className='er'; cl.style.cssText='cursor:pointer;color:#888;'; cl.textContent='✕ close'; cl.onclick=closeFaithPopup;
   act.appendChild(go); act.appendChild(cl); card.appendChild(act);
+  document.body.appendChild(ov);
+}
+// BASELINE: LIST popup for a parent's ✗N badge — HOW MANY and WHICH boxes beneath it are
+// unfaithful. One row each: location path, box name, the LLM's first reason (one line).
+// Clicking a row selects that box in the tree (expanding to it) and opens its full reason.
+function openUnfaithfulList(id){ const b=find(id); if(!b) return;
+  const bad=unfaithfulBelow(b); if(!bad.length) return;
+  closeFaithPopup();
+  const ov=document.createElement('div'); ov.className='faithov'; ov.id='faithOv';
+  ov.onclick=(e)=>{ if(e.target===ov) closeFaithPopup(); };
+  const card=document.createElement('div'); card.className='faithcard'; ov.appendChild(card);
+  const hd=document.createElement('div'); hd.className='faithhd';
+  hd.textContent=`✗ ${bad.length} unfaithful box${bad.length>1?'es':''} beneath this one`; card.appendChild(hd);
+  const nm=document.createElement('div'); nm.style.cssText='font:12px var(--mono);color:#555;margin:-6px 0 8px';
+  nm.textContent=labelTag(b)+' · '+label(b)+(b.verdict==='notok'?'  (this box is itself ✗ too)':''); card.appendChild(nm);
+  bad.forEach((n)=>{ const row=document.createElement('div'); row.className='faithrow';
+    const p=document.createElement('div'); p.className='frpath'; p.textContent=locPath(b,n)||n.id; row.appendChild(p);
+    const t=document.createElement('div'); t.className='frname'; t.textContent=n.id+' · '+label(n); row.appendChild(t);
+    const r0=Array.isArray(n.reason)?n.reason[0]:n.reason; const why=r0&&(typeof r0==='string'?r0:r0.text);
+    const w=document.createElement('div'); w.className='frwhy'; w.textContent='✗ '+(why||'(no reason recorded)'); row.appendChild(w);
+    row.onclick=()=>{ closeFaithPopup(); selectBox(n.id); openReasonPopup(n.id); };
+    card.appendChild(row); });
+  const cl=document.createElement('div'); cl.style.cssText='cursor:pointer;color:#888;margin-top:12px'; cl.textContent='✕ close'; cl.onclick=closeFaithPopup; card.appendChild(cl);
   document.body.appendChild(ov);
 }
 function closeFaithPopup(){ const ov=$('faithOv'); if(ov) ov.remove(); }
