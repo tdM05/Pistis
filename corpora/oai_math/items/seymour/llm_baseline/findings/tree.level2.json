@@ -5,438 +5,349 @@
     {
       "id": "b1",
       "label": [
-        "organizer-section"
+        "theorem"
       ],
       "pieces": [
         {
-          "start": 0,
-          "end": 39719
+          "start": 16045,
+          "end": 16673
         }
       ],
       "children": [
         {
           "id": "b2",
           "label": [
-            "commentary"
+            "statement"
           ],
           "pieces": [
             {
-              "start": 0,
-              "end": 299
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "b3",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 299,
-              "end": 865
+              "start": 16045,
+              "end": 16301
             }
           ],
           "children": [
             {
-              "id": "b12",
+              "id": "b4",
               "label": [
-                "definition"
-              ],
-              "pieces": [
-                {
-                  "start": 299,
-                  "end": 488
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Model.lean",
-                    "start": 141,
-                    "end": 259
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/017_judge_b12.json"
-            },
-            {
-              "id": "b13",
-              "label": [
-                "definition"
-              ],
-              "pieces": [
-                {
-                  "start": 488,
-                  "end": 763
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Model.lean",
-                    "start": 322,
-                    "end": 429
-                  },
-                  {
-                    "file": "lean/Model.lean",
-                    "start": 431,
-                    "end": 585
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/018_judge_b13.json"
-            },
-            {
-              "id": "b14",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 763,
-                  "end": 865
-                }
-              ],
-              "children": []
-            }
-          ]
-        },
-        {
-          "id": "b4",
-          "label": [
-            "theorem"
-          ],
-          "pieces": [
-            {
-              "start": 865,
-              "end": 965
-            },
-            {
-              "start": 31800,
-              "end": 32029
-            }
-          ],
-          "children": [
-            {
-              "id": "b15",
-              "label": [
-                "statement"
-              ],
-              "pieces": [
-                {
-                  "start": 865,
-                  "end": 965
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Main.lean",
-                    "start": 288,
-                    "end": 695
-                  },
-                  {
-                    "file": "lean/Model.lean",
-                    "start": 587,
-                    "end": 695
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/019_judge_b15.json"
-            },
-            {
-              "id": "b16",
-              "label": [
-                "proof"
-              ],
-              "pieces": [
-                {
-                  "start": 31800,
-                  "end": 32029
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Main.lean",
-                    "start": 288,
-                    "end": 695
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/020_judge_b16.json"
-            }
-          ]
-        },
-        {
-          "id": "b5",
-          "label": [
-            "commentary"
-          ],
-          "pieces": [
-            {
-              "start": 965,
-              "end": 6552
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "b6",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 6552,
-              "end": 14531
-            }
-          ],
-          "children": [
-            {
-              "id": "b17",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 6552,
-                  "end": 6903
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b18",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 6903,
-                  "end": 7140
-                },
-                {
-                  "start": 14293,
-                  "end": 14531
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Reduction.lean",
-                    "start": 301,
-                    "end": 967
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/021_judge_b18.json"
-            },
-            {
-              "id": "b19",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 7140,
-                  "end": 7746
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b20",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 7746,
-                  "end": 11176
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/SubsetDeficit.lean",
-                    "start": 1407,
-                    "end": 2018
-                  },
-                  {
-                    "file": "lean/MinimalCounterexample.lean",
-                    "start": 3962,
-                    "end": 4136
-                  },
-                  {
-                    "file": "lean/MinimalCounterexample.lean",
-                    "start": 3113,
-                    "end": 3274
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/022_judge_b20.json"
-            },
-            {
-              "id": "b21",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 11176,
-                  "end": 11623
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b22",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 11623,
-                  "end": 14293
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/TransitiveBlowup.lean",
-                    "start": 165,
-                    "end": 289
-                  },
-                  {
-                    "file": "lean/TransitiveBlowup.lean",
-                    "start": 291,
-                    "end": 858
-                  },
-                  {
-                    "file": "lean/TransitiveBlowup.lean",
-                    "start": 860,
-                    "end": 1053
-                  },
-                  {
-                    "file": "lean/TransitiveBlowup.lean",
-                    "start": 4879,
-                    "end": 5794
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/023_judge_b22.json"
-            }
-          ]
-        },
-        {
-          "id": "b7",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 14531,
-              "end": 27401
-            }
-          ],
-          "children": [
-            {
-              "id": "b23",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 14531,
-                  "end": 14956
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b24",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 14956,
-                  "end": 15739
-                },
-                {
-                  "start": 16673,
-                  "end": 27401
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Pruning.lean",
-                    "start": 231,
-                    "end": 526
-                  },
-                  {
-                    "file": "lean/PruningDefinitions.lean",
-                    "start": 1566,
-                    "end": 1962
-                  },
-                  {
-                    "file": "lean/PruningDefinitions.lean",
-                    "start": 1964,
-                    "end": 2074
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/025_judge_b24_retry.json"
-            },
-            {
-              "id": "b25",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 15739,
-                  "end": 16045
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b26",
-              "label": [
-                "theorem"
+                "name"
               ],
               "pieces": [
                 {
                   "start": 16045,
+                  "end": 16090
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/006_judge_b4.json"
+            },
+            {
+              "id": "b5",
+              "label": [
+                "inputs"
+              ],
+              "pieces": [
+                {
+                  "start": 16090,
+                  "end": 16131
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/007_judge_b5.json"
+            },
+            {
+              "id": "b6",
+              "label": [
+                "conditions"
+              ],
+              "pieces": [
+                {
+                  "start": 16131,
+                  "end": 16214
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/008_judge_b6.json"
+            },
+            {
+              "id": "b7",
+              "label": [
+                "conclusion"
+              ],
+              "pieces": [
+                {
+                  "start": 16214,
+                  "end": 16301
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 3340,
+                    "end": 3772
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/009_judge_b7.json"
+            }
+          ],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 3340,
+                "end": 3772
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/002_judge_b2.json"
+        },
+        {
+          "id": "b3",
+          "label": [
+            "proof"
+          ],
+          "pieces": [
+            {
+              "start": 16301,
+              "end": 16673
+            }
+          ],
+          "children": [
+            {
+              "id": "b8",
+              "label": [
+                "assumption"
+              ],
+              "pieces": [
+                {
+                  "start": 16301,
+                  "end": 16341
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 2686
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/010_judge_b8.json"
+            },
+            {
+              "id": "b9",
+              "label": [
+                "tactic",
+                "define"
+              ],
+              "pieces": [
+                {
+                  "start": 16341,
+                  "end": 16418
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/011_judge_b9.json"
+            },
+            {
+              "id": "b10",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "equality"
+              ],
+              "pieces": [
+                {
+                  "start": 16418,
+                  "end": 16436
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1238
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/012_judge_b10.json"
+            },
+            {
+              "id": "b11",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16436,
+                  "end": 16454
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1484
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/013_judge_b11.json"
+            },
+            {
+              "id": "b12",
+              "label": [
+                "formula",
+                "compound-formula",
+                "quantified",
+                "universal"
+              ],
+              "pieces": [
+                {
+                  "start": 16454,
+                  "end": 16511
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 379
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/014_judge_b12.json"
+            },
+            {
+              "id": "b13",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16511,
+                  "end": 16564
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 1487,
+                    "end": 1852
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/015_judge_b13.json"
+            },
+            {
+              "id": "b14",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16564,
+                  "end": 16629
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 2207
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/016_judge_b14.json"
+            },
+            {
+              "id": "b15",
+              "label": [
+                "tactic",
+                "discharge"
+              ],
+              "pieces": [
+                {
+                  "start": 16629,
                   "end": 16673
                 }
               ],
@@ -448,203 +359,49 @@
                   {
                     "file": "lean/MaxSupportKernel.lean",
                     "start": 2209,
-                    "end": 2508
-                  },
-                  {
-                    "file": "lean/MaxSupportKernel.lean",
-                    "start": 314,
-                    "end": 521
+                    "end": 2280
                   }
                 ]
               },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/026_judge_b26.json"
-            }
-          ]
-        },
-        {
-          "id": "b8",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 27401,
-              "end": 31800
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/017_judge_b15.json"
             }
           ],
-          "children": [
-            {
-              "id": "b27",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 27401,
-                  "end": 27640
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b28",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 27640,
-                  "end": 31800
-                }
-              ],
-              "children": [],
-              "verdict": "ok",
-              "reason": [],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/ExtremalContradiction.lean",
-                    "start": 1102,
-                    "end": 1842
-                  }
-                ]
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 314,
+                "end": 2207
               },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/027_judge_b28.json"
-            }
-          ]
-        },
-        {
-          "id": "b9",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 32029,
-              "end": 34204
-            }
-          ],
-          "children": [
-            {
-              "id": "b29",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 32029,
-                  "end": 32264
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b30",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 32264,
-                  "end": 34204
-                }
-              ],
-              "children": [],
-              "verdict": "notok",
-              "reason": [
-                {
-                  "text": "Corollary 5.1 (the weighted second-neighborhood forms: vertex weightings η, the arc-weighted statement with β_v^w(s), Seacrest's equivalences, and the Farkas-lemma mass-one weighting) is entirely absent from the LEAN, which only formalizes the unweighted Theorem 1.1 (`exists_goodVertex`) and its proof machinery.",
-                  "file": "lean/Main.lean",
-                  "start": 359,
-                  "end": 384
-                }
-              ],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Main.lean",
-                    "start": 288,
-                    "end": 695
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/028_judge_b30.json"
-            }
-          ]
-        },
-        {
-          "id": "b10",
-          "label": [
-            "organizer-section"
-          ],
-          "pieces": [
-            {
-              "start": 34204,
-              "end": 36326
-            }
-          ],
-          "children": [
-            {
-              "id": "b31",
-              "label": [
-                "commentary"
-              ],
-              "pieces": [
-                {
-                  "start": 34204,
-                  "end": 34793
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "b32",
-              "label": [
-                "theorem"
-              ],
-              "pieces": [
-                {
-                  "start": 34793,
-                  "end": 36326
-                }
-              ],
-              "children": [],
-              "verdict": "notok",
-              "reason": [
-                {
-                  "text": "Corollary 6.1 (non-neighbors, directed 3-cycles, the bounds d⁺(v) ≤ |Z(v)|, n−1 ≥ 2d⁺(v)+d⁻(v), the δ⁺,δ⁻ ≥ n/3 triangle result, and the girth-four n ≥ 3r+1 bound) is entirely absent from the LEAN; only Theorem 1.1 (exists_goodVertex) is formalized, with no definitions of in-neighbors N⁻₁, non-neighbors Z(v), directed 3-cycles, or girth.",
-                  "file": "lean/Main.lean",
-                  "start": 288,
-                  "end": 384
-                }
-              ],
-              "lean": {
-                "spans": [
-                  {
-                    "file": "lean/Main.lean",
-                    "start": 288,
-                    "end": 695
-                  }
-                ]
-              },
-              "transcript": "findings/runs/2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69/transcripts/029_judge_b32.json"
-            }
-          ]
-        },
-        {
-          "id": "b11",
-          "label": [
-            "commentary"
-          ],
-          "pieces": [
-            {
-              "start": 36326,
-              "end": 39719
-            }
-          ],
-          "children": []
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 2209,
+                "end": 3338
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/003_judge_b3.json"
         }
-      ]
+      ],
+      "verdict": "ok",
+      "reason": [],
+      "lean": {
+        "spans": [
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 2209,
+            "end": 2280
+          },
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 314,
+            "end": 379
+          }
+        ]
+      },
+      "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/000_judge_b1.json"
     }
   ],
   "links": [],
