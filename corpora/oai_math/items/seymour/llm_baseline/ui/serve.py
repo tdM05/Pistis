@@ -38,10 +38,17 @@ def available_levels():
     return sorted(out)
 
 
-def enrich_transcripts(tree, txdir):
-    """Attach each judged box's LLM transcript path (relative to this dir) by matching
-    box id → `*_judge_<id>.json` in the given run's transcripts/ dir. Lets the UI's
-    right-click show the exact prompt/reply file."""
+SEG_RE = re.compile(r"\d+_segment_seg_d(\d+)_(b\d+)(?:_(pc\d+))?(_retry\d*|_relocate\d*|_disambig|_refind)?\.json$")
+
+
+def enrich_transcripts(tree, txdir, level):
+    """Attach transcript paths (relative to this dir) from the run's transcripts/ dir:
+      - box["transcript"]      = its JUDGE call (`*_judge_<id>.json`, primary preferred)
+      - box["seg_transcripts"] = the SEGMENT call(s) that split it into its children
+      - tree["_segment_transcripts"] = every segment call that built THIS level.
+    A run's transcripts/ holds calls for ALL its levels; `seg_d<D>_<id>` splits a depth-D
+    box to form level D+1, so level L is built by exactly the calls with D < L (level 0:
+    none — the root box is judged as-is). Deeper calls belong to later levels → omitted."""
     if not txdir or not os.path.isdir(txdir):
         return
     idx = {}
@@ -54,17 +61,37 @@ def enrich_transcripts(tree, txdir):
             if bid not in idx or not extra:   # prefer the primary (non-retry/relocate) file
                 idx[bid] = rel
             continue
-        ms = re.match(r"\d+_segment_(.+?)(_retry\d*|_relocate\d*|_disambig|_refind)?\.json$", f)
-        if ms:
-            segs.append({"tag": ms.group(1), "path": rel})
+        ms = SEG_RE.match(f)
+        if ms and int(ms.group(1)) < level:
+            variant = " ".join(x.strip("_") for x in (ms.group(3), ms.group(4)) if x)
+            segs.append({"depth": int(ms.group(1)), "box": ms.group(2), "variant": variant, "path": rel})
+    segs.sort(key=lambda s: (s["depth"], int(s["box"][1:]), s["path"]))
+    by_box = {}
+    for s in segs:
+        by_box.setdefault(s["box"], []).append(s)
 
     def walk(n):
         if not n.get("transcript") and n.get("id") in idx:
             n["transcript"] = idx[n["id"]]
+        if n.get("id") in by_box:
+            n["seg_transcripts"] = by_box[n["id"]]
         for c in n.get("children", []):
             walk(c)
     walk(tree)
     tree["_segment_transcripts"] = segs
+
+
+def strip_enrichment(tree):
+    """Inverse of enrich_transcripts + the GET-time meta: remove fields the server adds
+    for display so a /save never writes them into the run's level file."""
+    for k in ("_segment_transcripts", "_basedir", "_run"):
+        tree.pop(k, None)
+
+    def walk(n):
+        n.pop("seg_transcripts", None)   # (box["transcript"] is written by run.js — keep it)
+        for c in n.get("children", []):
+            walk(c)
+    walk(tree)
 
 
 def runs_dir():
@@ -154,7 +181,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             try:
                 with open(path) as f:
                     tree = json.load(f)
-                enrich_transcripts(tree, txdir)
+                enrich_transcripts(tree, txdir, level)
                 tree["_basedir"] = ROOT   # absolute dir, so the UI can build a cwd-independent view command
                 if rd:
                     try:
@@ -187,6 +214,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         n = int(self.headers.get("Content-Length", 0))
         try:
             data = json.loads(self.rfile.read(n) or b"{}")
+            strip_enrichment(data)   # don't bake server-attached display fields into the run
             with open(target, "w") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             self._json({"ok": True})

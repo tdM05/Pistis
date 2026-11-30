@@ -921,7 +921,7 @@ function toggleJunk(){ JUNK_MODE=!JUNK_MODE; const b=$('junkbox'); if(b) b.class
   flash(JUNK_MODE?'junk mode ON — n = box all uncovered text, e = add it to selected':'junk mode off'); }
 // right-click popover: SHOW the id/text (and path) in auto-selected inputs so you
 // can just press Ctrl/Cmd+C — no clipboard API needed (works over SSH http).
-function showIdPopover(x,y,idText,pathText,txPath){ closeCtxMenu();
+function showIdPopover(x,y,idText,pathText,txPath,segTx){ closeCtxMenu();
   const m=document.createElement('div'); m.id='ctxmenu'; m.className='ctxmenu';
   m.style.left=x+'px'; m.style.top=y+'px';
   const mk=(lab,val,sel)=>{ const wrap=document.createElement('div'); wrap.className='ctxrow';
@@ -932,9 +932,9 @@ function showIdPopover(x,y,idText,pathText,txPath){ closeCtxMenu();
   m.appendChild(mk('path', pathText));
   // BASELINE: this box's LLM transcript (exact prompt + reply). Shows the path and a
   // ready-to-copy command to open it in the transcript viewer.
-  if(txPath){ m.appendChild(mk('transcript', txPath));
-    const script=(BASEDIR?BASEDIR.replace(/\/$/,'')+'/':'')+'view_transcript.py';
-    m.appendChild(mk('view cmd', 'python3 '+script+' '+txPath)); }
+  if(txPath) m.appendChild(mk('judge transcript · view cmd', viewCmd(txPath)));
+  // the segment call(s) that split THIS box into its children (only if it is split here)
+  (segTx||[]).forEach((s)=>m.appendChild(mk('split transcript'+(s.variant?` [${s.variant}]`:'')+' · view cmd', viewCmd(s.path))));
   document.body.appendChild(m);
   const r=m.getBoundingClientRect(); if(r.right>innerWidth) m.style.left=(x-r.width)+'px'; if(r.bottom>innerHeight) m.style.top=(y-r.height)+'px';
   if(first._sel){ first._sel.focus(); first._sel.select(); }   // ready for Ctrl/Cmd+C
@@ -1195,7 +1195,7 @@ function treeRow(node,isRoot){
   if(!isRoot) row.oncontextmenu=(e)=>{ e.preventDefault(); e.stopPropagation();
     const txt=pieces(node).length?CHARS.slice(pieces(node)[0].start,pieces(node)[0].end).replace(/\s+/g,' ').trim():(node.implicit?'(implicit)':'(no span)');
     const pathIds=[]; let x=node; while(x && x!==ROOT){ pathIds.unshift(x.id); x=parentOf(x.id); }
-    showIdPopover(e.clientX,e.clientY,`${node.id}: "${txt}"`, pathIds.join(' › '), node.transcript); };
+    showIdPopover(e.clientX,e.clientY,`${node.id}: "${txt}"`, pathIds.join(' › '), node.transcript, node.seg_transcripts); };
   // drag-to-reparent (like a file tree): drag a row onto another → becomes its child
   if(!isRoot) row.draggable=true;
   row.addEventListener('dragstart',(e)=>{ e.stopPropagation(); DRAG_ID=node.id; e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',node.id);}catch(_){} });
@@ -1488,9 +1488,6 @@ function countLeaves(tree){ const c={ok:0,notok:0,unknown:0,comm:0,judged:0,leav
       const v=n.verdict; if(v==='ok'){c.ok++;c.judged++;} else if(v==='notok'){c.notok++;c.judged++;} else if(v==='unknown'){c.unknown++;c.judged++;} }
     (n.children||[]).forEach(w); })(tree);
   return c; }
-function copyField(host,label,val){ const r=document.createElement('div'); r.className='ctxrow'; r.style.margin='4px 0';
-  const l=document.createElement('div'); l.className='ctxlab'; l.textContent=label; r.appendChild(l);
-  const i=document.createElement('input'); i.className='ctxinp'; i.readOnly=true; i.value=val; i.onclick=()=>i.select(); r.appendChild(i); host.appendChild(r); }
 function statRow(host,label,val,color){ const d=document.createElement('div'); d.className='ffield';
   const k=document.createElement('span'); k.className='fk'; k.textContent=label; d.appendChild(k);
   const v=document.createElement('span'); v.className='fv'; v.textContent=val; if(color)v.style.color=color; d.appendChild(v); host.appendChild(d); }
@@ -1513,12 +1510,28 @@ function renderLevelTab(){ const host=$('folView'); if(!host) return; host.inner
       const t=document.createElement('div'); t.className='frname'; t.textContent=n.id+' · '+label(n)+((n.children&&n.children.length)?'  (expanded)':''); row.appendChild(t);
       row.onclick=()=>{ selectBox(n.id); openReasonPopup(n.id); };
       host.appendChild(row); }); }
+  // the SEGMENTATION calls that built this level (server sends only depth < level), grouped
+  // by depth: "depth d" splits depth-d boxes into the boxes of level d+1. One row per
+  // split box; the row for the selected box (or its nearest split ancestor) is highlighted.
   const segs=(ROOT && ROOT._segment_transcripts) || [];
-  const lab=document.createElement('div'); lab.className='freasonlabel'; lab.textContent=`segmentation transcripts (${segs.length})`; host.appendChild(lab);
-  if(!segs.length){ const n=document.createElement('div'); n.className='folnone'; n.textContent='(none found for this level)'; host.appendChild(n); }
-  segs.forEach((s)=>{ copyField(host,'seg '+s.tag, s.path);
-    copyField(host,'view cmd', 'python3 '+(BASEDIR?BASEDIR.replace(/\/$/,'')+'/':'')+'view_transcript.py '+s.path); });
+  const lab=document.createElement('div'); lab.className='freasonlabel'; lab.textContent=`segmentation calls that built level ${CUR_LEVEL} (${segs.length})`; host.appendChild(lab);
+  if(!segs.length){ const n=document.createElement('div'); n.className='folnone';
+    n.textContent=CUR_LEVEL===0?'none — level 0 is the root box judged as-is (no split). Its judge transcript: right-click the box.':'(none found for this level)';
+    host.appendChild(n); }
+  let hi=null; for(let x=selId&&find(selId); x; x=parentOf(x.id)){ if(x.seg_transcripts){ hi=x.id; break; } }
+  let lastD=-1, hiEl=null;
+  segs.forEach((s)=>{
+    if(s.depth!==lastD){ lastD=s.depth; const g=document.createElement('div'); g.className='seggroup';
+      g.textContent=`depth ${s.depth} → level ${s.depth+1}`; host.appendChild(g); }
+    const b=find(s.box); const row=document.createElement('div'); row.className='segrow'+(s.box===hi?' hi':'');
+    const t=document.createElement('div'); t.className='segname';
+    t.textContent=s.box+(b?' · '+labelTag(b)+' · '+label(b):'')+(s.variant?`  [${s.variant}]`:'');
+    t.title='select this box'; t.onclick=()=>{ if(b) selectBox(s.box); }; row.appendChild(t);
+    const i=document.createElement('input'); i.className='ctxinp'; i.readOnly=true; i.value=viewCmd(s.path); i.title=s.path; i.onclick=()=>i.select(); row.appendChild(i);
+    host.appendChild(row); if(s.box===hi&&!hiEl) hiEl=row; });
+  if(hiEl) hiEl.scrollIntoView({block:'nearest'});
 }
+function viewCmd(p){ return 'python3 '+(BASEDIR?BASEDIR.replace(/\/$/,'')+'/':'')+'view_transcript.py '+p; }
 async function renderAllTab(){ const host=$('folView'); if(!host) return; host.innerHTML='';
   const title=$('rightFolTitle'); if(title) title.textContent='all levels · stats';
   const note=document.createElement('div'); note.className='folnone'; note.textContent='summarizing all levels…'; host.appendChild(note);

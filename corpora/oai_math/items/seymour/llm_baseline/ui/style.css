@@ -109,6 +109,13 @@ body.resizing{cursor:col-resize;user-select:none;}
 .structbadge{flex:none;font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;cursor:help;}
 .structbadge.sv-ok{color:#1f9d55;}
 .structbadge.sv-notok{color:#fff;background:#c0392b;}
+/* Level tab: segmentation calls grouped by depth; selected box's call highlighted */
+.seggroup{font:11px var(--mono);color:#888;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;padding-top:6px;border-top:1px solid #ddd;}
+.segrow{padding:4px 6px;margin:2px 0;border-left:3px solid transparent;border-radius:3px;}
+.segrow.hi{border-left-color:#0366d6;background:#eaf3ff;}
+.segrow .segname{font-size:12px;color:#333;cursor:pointer;margin-bottom:2px;}
+.segrow .segname:hover{text-decoration:underline;}
+.segrow .ctxinp{width:100%;box-sizing:border-box;}
 .structbadge.sv-unknown{color:#fff;background:#9ca3af;}
 /* rolled-up "✗N below" on a parent: outlined (derived), not solid (own verdict) */
 .structbadge.sv-rollup{color:#c0392b;background:#fdecea;border:1px solid #c0392b;cursor:pointer;}

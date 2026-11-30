@@ -371,7 +371,12 @@ const parseSpanList = (o) => (o && Array.isArray(o.lean_spans) ? o.lean_spans : 
 // span; `[]` is valid ONLY for organizer-section. Any required-but-missing span, or a
 // span the model gave that we can't locate, is RETRIED up to RETRIES, then the run ABORTS
 // (never a silent drop). commentary isn't judged.
-function judgeText(nlText, label, mustMap, tag) {
+// fill {{KEY}} placeholders. A FUNCTION replacer, so `$$` / `$&` in LaTeX or Lean text
+// are inserted literally (a string replacer would treat them as substitution patterns).
+function fillTemplate(tmpl, vals) {
+  return tmpl.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vals, k) ? String(vals[k]) : m));
+}
+function judgeText(nlText, label, mustMap, tag, parentBlock) {
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'judge.md'), 'utf8');
   // headless: inline the whole Lean. agentic: give the PATH + file list only, so the
   // model MUST use its tools (Grep/Read/Glob) to inspect the Lean — this is what makes
@@ -380,7 +385,7 @@ function judgeText(nlText, label, mustMap, tag) {
   const leanBlock = MODE === 'agentic'
     ? `The Lean source is the directory ./lean/ (your working directory is /work). The ${leanFiles.length} files are:\n${leanFiles.join('\n')}\nUse your tools (Grep/Glob/Read) to search and read them — nothing Lean is inlined here; you must open the files yourself.`
     : leanBlob;
-  const prompt = tmpl.replace('{{LABEL}}', label).replace('{{FULL_NL}}', NL).replace('{{NL}}', nlText).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{LEAN}}', leanBlock);
+  const prompt = fillTemplate(tmpl, { LABEL: label, FULL_NL: NL, NL: nlText, SOURCE: texSource || '(no LaTeX source available)', LEAN: leanBlock, PARENT: parentBlock || '(none — this CLAIM is the top-level box)' });
   console.error(`  [judge ${tag}] NL ~${Math.round(nlText.length / 4)}t vs ${leanFiles.length} lean files${mustMap ? ' (span required)' : ' (org — no span)'}`);
   const o = objectCall(prompt, 'judge_' + tag);
   const v = String(o.verdict || '').toLowerCase();
@@ -435,9 +440,31 @@ function judgeBox(b, tag) {
   const mustMap = needsMap(concrete);
   // the CLAIM is the box's text: all pieces (a box may be DISJOINT), concatenated in order.
   const claim = b.pieces.map((p) => NL.slice(p.start, p.end)).join('\n');
-  const { verdict, reasons, spans } = judgeText(claim, concrete, mustMap, tag);
+  const { verdict, reasons, spans } = judgeText(claim, concrete, mustMap, tag, parentContext(b));
   b.verdict = verdict; b.reason = reasons; b.transcript = LAST_TX;   // link box → its LLM transcript
   if (mustMap) b.lean = spans.length ? { spans } : { none: true };
+}
+
+// PARENT context for the judge: the box this one was split from (label + text), and the
+// Lean mapping of the nearest judged ancestor that has one — given as a HINT of where to
+// look, explicitly not a constraint (it may be wrong, or coarser than the CLAIM). Without
+// it a fragment like "I, J" has no anchor and the model guesses a declaration.
+function findParent(node, target) {
+  for (const c of node.children || []) { if (c === target) return node; const r = findParent(c, target); if (r) return r; }
+  return null;
+}
+function parentContext(b) {
+  const p = PAPER && b !== PAPER ? findParent(PAPER, b) : null;
+  if (!p) return null;
+  const text = (bx) => bx.pieces.map((q) => NL.slice(q.start, q.end)).join('\n');
+  let out = `Label: ${concreteOf(p.label)}\nText:\n${text(p)}\n`;
+  let a = p; while (a && !(a.lean && a.lean.spans && a.lean.spans.length)) a = findParent(PAPER, a);
+  if (a) {
+    const who = a === p ? 'The parent' : `The nearest mapped ancestor (${concreteOf(a.label)})`;
+    out += `\n${who} was mapped to the Lean below. This is a HINT of where to look, NOT a constraint — it may be wrong, and it is usually coarser than the CLAIM:\n`;
+    out += a.lean.spans.map((s) => { const f = s.file.replace(/^lean\//, ''); return `--- ${f} [${s.start}, ${s.end}) ---\n${(leanTexts[f] || '').slice(s.start, s.end)}`; }).join('\n');
+  } else out += '\n(No ancestor has a Lean mapping.)';
+  return out;
 }
 
 let idc = 1; const nid = () => 'b' + idc++;
@@ -448,71 +475,101 @@ function boxP(labelPath, pieces, children = []) { return { id: nid(), label: lab
 // ---- segment ONE contiguous span [lo,hi) into labelled parts ------------------------
 // The LLM is offered EXACTLY the concrete label-paths the schema allows as children of
 // parentBox (ISA-expanded via core.allowedLabelPaths). It returns, per part, a dotted
-// label-path + a `pieces` list of verbatim {target,context} start-markers. A part may own
-// MULTIPLE non-adjacent pieces (a theorem whose proof is printed later), so its box can be
-// DISJOINT. Every piece-start across all parts, in reading order, tiles [lo,hi): each piece
-// runs to the next start. locate() pins each start to an exact offset.
+// label-path + a `pieces` list. A part may own MULTIPLE non-adjacent pieces (a theorem
+// whose proof is printed later), so its box can be DISJOINT. Each piece is an EXACT
+// verbatim substring of the REGION, given in one of two forms (see locatePiece):
+//   {text, context}                          — the whole piece (short pieces)
+//   {start, start_context, end, end_context} — its verbatim first + last words (long ones)
+// Covering the REGION is the MODEL's job: the pieces must cover every non-whitespace
+// character exactly once. The script only CHECKS (locatable + unambiguous, no overlap, no
+// uncovered text, allowed labels) and on any problem re-prompts the same session with the
+// list of problems; after RETRIES it ABORTS. Nothing is snapped, extended or relabelled —
+// the only adjustment is that whitespace-only gaps between pieces are absorbed into the
+// preceding piece (so children still tile the parent exactly for verifyTiling).
 // Returns segs: [{ label, pieces:[{start,end}...] }].
 function segmentSpan(parentBox, lo, hi, tag) {
   const paths = C.allowedLabelPaths(ROOTBOX, parentBox === ROOTBOX ? ROOTBOX : parentBox);
   if (!paths || !paths.length) return null;               // nothing allowed below → terminal
   const allowedStr = [...new Set(paths.map((p) => p.join('.')))];
   const allowedSet = new Set(allowedStr);
-  const fallback = allowedSet.has('organizer-section') ? ['organizer-section'] : allowedSet.has('commentary') ? ['commentary'] : allowedStr[0].split('.');
   const tmpl = fs.readFileSync(path.join(DIR, 'prompts', 'segment.md'), 'utf8');
   const parentLabel = concreteOf(parentBox.label) || 'section';
   const guide = C.labelGuide(ROOTBOX, parentBox === ROOTBOX ? ROOTBOX : parentBox) || '  (none)';
-  const prompt = tmpl.replace('{{PARENT_LABEL}}', parentLabel).replace('{{FULL_NL}}', NL).replace('{{SOURCE}}', texSource || '(no LaTeX source available)').replace('{{NL}}', NL.slice(lo, hi)).replace('{{LABELS}}', allowedStr.join(', ')).replace('{{LABEL_GUIDE}}', guide);
+  const prompt = fillTemplate(tmpl, { PARENT_LABEL: parentLabel, FULL_NL: NL, SOURCE: texSource || '(no LaTeX source available)', NL: NL.slice(lo, hi), LABELS: allowedStr.join(', '), LABEL_GUIDE: guide });
   console.error(`  [segment ${tag}] [${lo},${hi}) · ${allowedStr.length} allowed label-paths`);
-  const parts = arrayCall(prompt, 'segment_' + tag);
-  const segSid = LAST_SID;   // the session that produced this segmentation (for resume)
+  let parts = arrayCall(prompt, 'segment_' + tag);
+  let sid = LAST_SID;   // the session that produced this segmentation (for re-prompts)
 
-  // flatten parts → one marker per piece (legacy single target/context accepted). Each
-  // marker = {partIdx, label, target, context, off}. The region's first piece begins at lo.
-  const markers = [];
+  for (let attempt = 0; ; attempt++) {
+    const { segs, problems } = checkSegmentation(parts, lo, hi, allowedSet);
+    if (!problems.length) return segs;
+    console.error(`  [segment ${tag}] ${problems.length} problem(s)${attempt < RETRIES ? ` → re-prompt ${attempt + 1}/${RETRIES}` : ''}:\n    - ${problems.join('\n    - ')}`);
+    if (attempt >= RETRIES || !sid) abort(`segment_${tag}`, `${problems.length} segmentation problem(s) after ${RETRIES} retr${RETRIES === 1 ? 'y' : 'ies'}: ${problems.join(' | ')}`);
+    const fix = `Your segmentation of the REGION has these problems (retry ${attempt + 1}/${RETRIES}):\n- ${problems.join('\n- ')}\n\nFix them and reply with the COMPLETE corrected JSON array (all parts, same format as before). Rules: every piece is copied VERBATIM from the REGION (same characters, spacing, symbols); every \`text\`/\`start\`/\`end\` occurs exactly once inside its context, and every context occurs exactly once in the REGION; the pieces cover every non-whitespace character of the REGION exactly once (no gaps, no overlaps); labels only from: ${allowedStr.join(', ')}.\n\nOutput ONLY the JSON array.`;
+    let next = null; try { next = parseArray(resumeLLM(sid, fix, `segment_${tag}_retry${attempt + 1}`)); } catch (_) {}
+    sid = LAST_SID || sid;
+    if (Array.isArray(next)) parts = next;   // unparseable reply → same problems, next attempt
+  }
+}
+
+// Locate ONE piece spec inside [lo,hi). Every target must be found verbatim and
+// unambiguously by locate() (context unique in the region, target unique in its context).
+function locatePiece(sp, lo, hi) {
+  if (!sp || typeof sp !== 'object') return { ok: false, why: 'piece is not an object' };
+  const s = (x) => (typeof x === 'string' ? x.trim() : '');
+  const hasText = !!s(sp.text), hasSE = !!(s(sp.start) || s(sp.end));
+  if (hasText && hasSE) return { ok: false, why: 'give EITHER "text" OR "start"+"end", not both' };
+  if (hasText) {
+    const r = locate(NL, s(sp.text), s(sp.context), lo, hi);
+    return r.ok ? r : { ok: false, why: `text ${JSON.stringify(s(sp.text))} — ${r.why}` };
+  }
+  if (!s(sp.start) || !s(sp.end)) return { ok: false, why: 'piece needs "text"+"context", or "start"+"start_context" and "end"+"end_context"' };
+  const a = locate(NL, s(sp.start), s(sp.start_context), lo, hi);
+  if (!a.ok) return { ok: false, why: `start ${JSON.stringify(s(sp.start))} — ${a.why}` };
+  const b = locate(NL, s(sp.end), s(sp.end_context), lo, hi);
+  if (!b.ok) return { ok: false, why: `end ${JSON.stringify(s(sp.end))} — ${b.why}` };
+  if (b.end <= a.start) return { ok: false, why: `end ${JSON.stringify(s(sp.end))} occurs before start ${JSON.stringify(s(sp.start))}` };
+  return { ok: true, start: a.start, end: b.end };
+}
+
+// Validate a model segmentation of [lo,hi). Returns { segs, problems }: problems is a list
+// of human-readable strings (sent back to the model verbatim); segs is valid only when
+// problems is empty.
+function checkSegmentation(parts, lo, hi, allowedSet) {
+  const problems = [];
+  const short = (t) => JSON.stringify(t.length > 160 ? t.slice(0, 75) + ' … ' + t.slice(-75) : t);
+  if (!Array.isArray(parts) || !parts.length) return { segs: null, problems: ['the reply contained no parts'] };
+  const pcs = [];   // located pieces: {pi, k, start, end}
   parts.forEach((p, pi) => {
-    const label = (p.label && allowedSet.has(String(p.label))) ? String(p.label).split('.') : fallback;
-    const specs = Array.isArray(p.pieces) && p.pieces.length ? p.pieces : [{ target: p.target || p.start_text, context: p.context }];
-    specs.forEach((sp) => markers.push({ partIdx: pi, label, target: (sp.target || '').trim(), context: (sp.context || '').trim(), off: null }));
+    const name = `part ${pi + 1}${p && p.label ? ` (${p.label})` : ''}`;
+    if (!p || !allowedSet.has(String(p.label))) problems.push(`${name}: label ${JSON.stringify(p && p.label)} is not one of the allowed labels`);
+    const specs = p && Array.isArray(p.pieces) ? p.pieces : [];
+    if (!specs.length) problems.push(`${name}: has no pieces`);
+    specs.forEach((sp, k) => {
+      const r = locatePiece(sp, lo, hi);
+      if (r.ok) pcs.push({ pi, k, name: `${name} piece ${k + 1}`, start: r.start, end: r.end });
+      else problems.push(`${name} piece ${k + 1}: ${r.why}`);
+    });
   });
-  if (!markers.length) return [{ label: fallback, pieces: [{ start: lo, end: hi }] }];
-  markers[0].off = lo;
-  for (let i = 1; i < markers.length; i++) { const r = locate(NL, markers[i].target, markers[i].context, lo, hi); if (r.ok) markers[i].off = r.start; else markers[i].why = r.why; }
-
-  // RETRY unlocatable piece-starts up to RETRIES times (show each failing marker's
-  // target/context + why + the region it must begin in; ask for a corrected target+context
-  // copied verbatim). If any is STILL unlocatable, ABORT — never silently snapped.
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const prevOff = (i) => { for (let j = i - 1; j >= 0; j--) if (markers[j].off != null) return markers[j].off; return lo; };
-  const unresolved = () => markers.map((m, i) => ({ m, i })).filter((x) => x.m.off === null);
-  for (let attempt = 1; unresolved().length && attempt <= RETRIES && segSid; attempt++) {
-    const items = unresolved();
-    const blocks = items.map((a, k) => {
-      const window = NL.slice(prevOff(a.i), hi);
-      return `Marker ${letters[k]} — target ${JSON.stringify(a.m.target)} / context ${JSON.stringify(a.m.context)} could not be located (${a.m.why}). This piece begins somewhere in:\n"""${window}"""\nGive a target (the verbatim text where this piece begins) AND a larger verbatim context from the shown text that contains that target exactly once.`;
-    }).join('\n\n');
-    const dp = `Some piece boundaries could not be located verbatim (retry ${attempt}/${RETRIES}; probably a changed symbol or altered whitespace). For each marker, give corrected {"target","context"} copied EXACTLY from the shown text.\n\n${blocks}\n\nOutput ONLY a JSON object mapping each marker letter to {"target":"...","context":"..."}.`;
-    let fix = {}; try { fix = parseObject(resumeLLM(segSid, dp, `segment_${tag}_retry${attempt}`)) || {}; } catch (_) {}
-    items.forEach((a, k) => { const g = fix[letters[k]]; if (!g) return; const r = locate(NL, (g.target || '').trim(), (g.context || '').trim(), lo, hi); if (r.ok) { a.m.off = r.start; a.m.target = (g.target || '').trim(); } });
+  pcs.sort((x, y) => x.start - y.start || x.end - y.end);
+  let cur = lo, prev = null;
+  for (const q of pcs) {
+    if (q.start < cur) problems.push(`${prev.name} and ${q.name} overlap on ${short(NL.slice(q.start, Math.min(cur, q.end)))}`);
+    else if (NL.slice(cur, q.start).trim()) problems.push(`uncovered text ${prev ? `between ${prev.name} and ${q.name}` : `before ${q.name} (start of REGION)`}: ${short(NL.slice(cur, q.start))}`);
+    if (q.end > cur) { cur = q.end; prev = q; }
   }
-  const stillBad = unresolved();
-  if (stillBad.length) abort(`segment_${tag}`, `${stillBad.length} piece boundary/boundaries could not be located after ${RETRIES} retr${RETRIES === 1 ? 'y' : 'ies'}`);
+  if (NL.slice(cur, hi).trim()) problems.push(prev ? `uncovered text after ${prev.name} (end of REGION): ${short(NL.slice(cur, hi))}` : 'no piece could be located, so the whole REGION is uncovered');
+  if (problems.length) return { segs: null, problems };
 
-  // tile [lo,hi) by the piece-starts in reading order; each piece runs to the next start.
-  const order = markers.map((m, i) => ({ m, i })).sort((a, b) => (a.m.off - b.m.off) || (a.i - b.i));
-  order.forEach((o) => { o.start = Math.max(lo, Math.min(o.m.off, hi)); });
-  for (let k = 0; k < order.length; k++) order[k].end = k + 1 < order.length ? order[k + 1].start : hi;
-  order[0].start = lo; order[order.length - 1].end = hi;
-  // group the ranges back to their owning part (so a part keeps ALL its pieces), ordered
-  // by first appearance in reading order.
-  const byPart = new Map();
-  for (const o of order) {
-    if (o.end <= o.start) continue;
-    if (!byPart.has(o.m.partIdx)) byPart.set(o.m.partIdx, { label: o.m.label, pieces: [] });
-    byPart.get(o.m.partIdx).pieces.push({ start: o.start, end: o.end });
+  // valid: absorb whitespace-only gaps (into the preceding piece; leading ws into the first)
+  pcs[0].start = lo;
+  for (let i = 0; i < pcs.length; i++) pcs[i].end = i + 1 < pcs.length ? pcs[i + 1].start : hi;
+  const byPart = new Map();   // group back to parts, ordered by first appearance
+  for (const q of pcs) {
+    if (!byPart.has(q.pi)) byPart.set(q.pi, { label: String(parts[q.pi].label).split('.'), pieces: [] });
+    byPart.get(q.pi).pieces.push({ start: q.start, end: q.end });
   }
-  const segs = [...byPart.values()].filter((s) => s.pieces.length);
-  return segs.length ? segs : [{ label: fallback, pieces: [{ start: lo, end: hi }] }];
+  return { segs: [...byPart.values()], problems: [] };
 }
 
 // segment the whole region covered by `parentBox` (which may itself be disjoint): segment

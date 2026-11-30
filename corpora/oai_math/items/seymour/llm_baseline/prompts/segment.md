@@ -16,8 +16,14 @@ WHOLE PDF TEXT and PAPER LATEX SOURCE below are reference only (the PDF math is 
 ===== REGION — a slice of WHOLE PDF TEXT; this is what you segment =====
 {{NL}}
 
-Each part is a list of `pieces`. Normally a part has ONE piece. When a single logical unit is split across non-adjacent spans of the REGION — e.g. a theorem whose proof is printed later, after intervening lemmas — give it MULTIPLE pieces (one per contiguous span) so the whole unit stays ONE part. Every piece marks where that piece BEGINS; the pieces of all parts, in reading order, must tile the entire REGION.
+Each part is a list of `pieces`. A piece is one contiguous, EXACT substring of the REGION — exactly the text of that part, nothing more and nothing less. Normally a part has ONE piece. When a part's text is not contiguous — e.g. a theorem whose proof is printed later, after intervening lemmas, or a definition's inputs `I, J` and `T` scattered through one sentence — give it MULTIPLE pieces (one per contiguous span) so the unit stays ONE part.
 
-For each piece give where it BEGINS as two strings copied **verbatim** from the REGION (same characters, spacing, symbols — do not normalize): `target` = the exact text at the piece's start; `context` = a larger REGION substring containing `target` exactly once.
+COVERAGE is your job: across all parts, the pieces must cover EVERY non-whitespace character of the REGION exactly once — no gaps, no overlaps. Small connecting words ("a", "where", "and", "then", punctuation) must go into the part they read with; they may not be left out. (Whitespace between pieces needs no covering.) Your output is checked and any gap, overlap or ambiguous location is sent back to you to fix.
 
-Reply ONLY with a JSON array: [{"label": "<one of the labels>", "pieces": [{"target": "<verbatim start of the piece>", "context": "<larger verbatim window containing target>"}]}]
+Give each piece in ONE of two forms, all strings copied **verbatim** from the REGION (same characters, spacing, symbols — do not normalize):
+- SHORT piece (up to about a sentence): `{"text": "<the whole piece, verbatim>", "context": "<the piece plus some surrounding words>"}`
+- LONG piece: `{"start": "<its first few words, verbatim>", "start_context": "<those words plus surrounding words>", "end": "<its last few words, verbatim>", "end_context": "<those words plus surrounding words>"}` — the piece runs from the start of `start` through the end of `end`.
+
+Each context must contain its text exactly once and must itself occur exactly once in the REGION — include enough surrounding words on BOTH sides to make that certain (a side may be empty only where the piece touches the start or end of the REGION).
+
+Reply ONLY with a JSON array: [{"label": "<one of the labels>", "pieces": [<piece>, ...]}]
