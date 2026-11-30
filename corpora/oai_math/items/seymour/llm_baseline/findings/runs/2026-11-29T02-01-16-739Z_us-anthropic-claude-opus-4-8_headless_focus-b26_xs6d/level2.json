@@ -1,0 +1,409 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "theorem"
+      ],
+      "pieces": [
+        {
+          "start": 16045,
+          "end": 16673
+        }
+      ],
+      "children": [
+        {
+          "id": "b2",
+          "label": [
+            "statement"
+          ],
+          "pieces": [
+            {
+              "start": 16045,
+              "end": 16301
+            }
+          ],
+          "children": [
+            {
+              "id": "b4",
+              "label": [
+                "name"
+              ],
+              "pieces": [
+                {
+                  "start": 16045,
+                  "end": 16090
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/006_judge_b4.json"
+            },
+            {
+              "id": "b5",
+              "label": [
+                "inputs"
+              ],
+              "pieces": [
+                {
+                  "start": 16090,
+                  "end": 16131
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/007_judge_b5.json"
+            },
+            {
+              "id": "b6",
+              "label": [
+                "conditions"
+              ],
+              "pieces": [
+                {
+                  "start": 16131,
+                  "end": 16214
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/008_judge_b6.json"
+            },
+            {
+              "id": "b7",
+              "label": [
+                "conclusion"
+              ],
+              "pieces": [
+                {
+                  "start": 16214,
+                  "end": 16301
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 3340,
+                    "end": 3772
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/009_judge_b7.json"
+            }
+          ],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 3340,
+                "end": 3772
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/002_judge_b2.json"
+        },
+        {
+          "id": "b3",
+          "label": [
+            "proof"
+          ],
+          "pieces": [
+            {
+              "start": 16301,
+              "end": 16673
+            }
+          ],
+          "children": [
+            {
+              "id": "b8",
+              "label": [
+                "assumption"
+              ],
+              "pieces": [
+                {
+                  "start": 16301,
+                  "end": 16341
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 2686
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/010_judge_b8.json"
+            },
+            {
+              "id": "b9",
+              "label": [
+                "tactic",
+                "define"
+              ],
+              "pieces": [
+                {
+                  "start": 16341,
+                  "end": 16418
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/011_judge_b9.json"
+            },
+            {
+              "id": "b10",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "equality"
+              ],
+              "pieces": [
+                {
+                  "start": 16418,
+                  "end": 16436
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1238
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/012_judge_b10.json"
+            },
+            {
+              "id": "b11",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16436,
+                  "end": 16454
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1484
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/013_judge_b11.json"
+            },
+            {
+              "id": "b12",
+              "label": [
+                "formula",
+                "compound-formula",
+                "quantified",
+                "universal"
+              ],
+              "pieces": [
+                {
+                  "start": 16454,
+                  "end": 16511
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 379
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/014_judge_b12.json"
+            },
+            {
+              "id": "b13",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16511,
+                  "end": 16564
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 1487,
+                    "end": 1852
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/015_judge_b13.json"
+            },
+            {
+              "id": "b14",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16564,
+                  "end": 16629
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 2207
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/016_judge_b14.json"
+            },
+            {
+              "id": "b15",
+              "label": [
+                "tactic",
+                "discharge"
+              ],
+              "pieces": [
+                {
+                  "start": 16629,
+                  "end": 16673
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 2280
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/017_judge_b15.json"
+            }
+          ],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 314,
+                "end": 2207
+              },
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 2209,
+                "end": 3338
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/003_judge_b3.json"
+        }
+      ],
+      "verdict": "ok",
+      "reason": [],
+      "lean": {
+        "spans": [
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 2209,
+            "end": 2280
+          },
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 314,
+            "end": 379
+          }
+        ]
+      },
+      "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/000_judge_b1.json"
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

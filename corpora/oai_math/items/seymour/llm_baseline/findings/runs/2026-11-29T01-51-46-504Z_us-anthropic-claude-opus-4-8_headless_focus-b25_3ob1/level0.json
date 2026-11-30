@@ -1,0 +1,24 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "organizer-section"
+      ],
+      "pieces": [
+        {
+          "start": 15739,
+          "end": 16045
+        }
+      ],
+      "children": [],
+      "verdict": "ok",
+      "reason": [],
+      "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/000_judge_b1.json"
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

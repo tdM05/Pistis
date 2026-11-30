@@ -1,0 +1,35 @@
+{
+  "model": "us.anthropic.claude-opus-4-8",
+  "mode": "agentic",
+  "leanBuild": false,
+  "runTs": "2026-11-28T22-42-23-398Z",
+  "builtLevel": 2,
+  "updated": "2026-11-28T22:58:47.874Z",
+  "calls": 38,
+  "levels": {
+    "0": {
+      "leaves": 1,
+      "verdicts": {
+        "ok": 1
+      },
+      "faithErrors": 0
+    },
+    "1": {
+      "leaves": 7,
+      "verdicts": {
+        "ok": 6,
+        "notok": 1
+      },
+      "faithErrors": 1
+    },
+    "2": {
+      "leaves": 22,
+      "verdicts": {
+        "ok": 20,
+        "notok": 2
+      },
+      "faithErrors": 2
+    }
+  },
+  "failures": []
+}

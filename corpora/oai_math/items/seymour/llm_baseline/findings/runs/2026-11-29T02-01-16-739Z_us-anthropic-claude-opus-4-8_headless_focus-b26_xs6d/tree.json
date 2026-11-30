@@ -1,0 +1,1042 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "theorem"
+      ],
+      "pieces": [
+        {
+          "start": 16045,
+          "end": 16673
+        }
+      ],
+      "children": [
+        {
+          "id": "b2",
+          "label": [
+            "statement"
+          ],
+          "pieces": [
+            {
+              "start": 16045,
+              "end": 16301
+            }
+          ],
+          "children": [
+            {
+              "id": "b4",
+              "label": [
+                "name"
+              ],
+              "pieces": [
+                {
+                  "start": 16045,
+                  "end": 16090
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/006_judge_b4.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b5",
+              "label": [
+                "inputs"
+              ],
+              "pieces": [
+                {
+                  "start": 16090,
+                  "end": 16131
+                }
+              ],
+              "children": [
+                {
+                  "id": "b16",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "variable"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16090,
+                      "end": 16098
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "verdict": "ok",
+                  "reason": [],
+                  "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/029_judge_b16.json",
+                  "lean": {
+                    "spans": [
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 218,
+                        "end": 312
+                      }
+                    ]
+                  },
+                  "judgedModel": "us.anthropic.claude-opus-4-8",
+                  "judgedMode": "headless",
+                  "_judged": true
+                },
+                {
+                  "id": "b17",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16098,
+                      "end": 16105
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "verdict": "ok",
+                  "reason": [],
+                  "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/030_judge_b17.json",
+                  "lean": {
+                    "spans": [
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 218,
+                        "end": 312
+                      }
+                    ]
+                  },
+                  "judgedModel": "us.anthropic.claude-opus-4-8",
+                  "judgedMode": "headless",
+                  "_judged": true
+                },
+                {
+                  "id": "b18",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "variable"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16105,
+                      "end": 16113
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "verdict": "ok",
+                  "reason": [],
+                  "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/031_judge_b18.json",
+                  "lean": {
+                    "spans": [
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 170,
+                        "end": 216
+                      },
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 3340,
+                        "end": 3772
+                      }
+                    ]
+                  },
+                  "judgedModel": "us.anthropic.claude-opus-4-8",
+                  "judgedMode": "headless",
+                  "_judged": true
+                },
+                {
+                  "id": "b19",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "variable"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16113,
+                      "end": 16131
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "verdict": "ok",
+                  "reason": [],
+                  "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/032_judge_b19.json",
+                  "lean": {
+                    "spans": [
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 170,
+                        "end": 216
+                      }
+                    ]
+                  },
+                  "judgedModel": "us.anthropic.claude-opus-4-8",
+                  "judgedMode": "headless",
+                  "_judged": true
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/007_judge_b5.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b6",
+              "label": [
+                "conditions"
+              ],
+              "pieces": [
+                {
+                  "start": 16131,
+                  "end": 16214
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/008_judge_b6.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b7",
+              "label": [
+                "conclusion"
+              ],
+              "pieces": [
+                {
+                  "start": 16214,
+                  "end": 16301
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/009_judge_b7.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 3340,
+                    "end": 3772
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            }
+          ],
+          "_depth": 1,
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/002_judge_b2.json",
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 3340,
+                "end": 3772
+              }
+            ]
+          },
+          "judgedModel": "us.anthropic.claude-opus-4-8",
+          "judgedMode": "headless",
+          "_judged": true,
+          "_split": true
+        },
+        {
+          "id": "b3",
+          "label": [
+            "proof"
+          ],
+          "pieces": [
+            {
+              "start": 16301,
+              "end": 16673
+            }
+          ],
+          "children": [
+            {
+              "id": "b8",
+              "label": [
+                "assumption"
+              ],
+              "pieces": [
+                {
+                  "start": 16301,
+                  "end": 16341
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/010_judge_b8.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 2686
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b9",
+              "label": [
+                "tactic",
+                "define"
+              ],
+              "pieces": [
+                {
+                  "start": 16341,
+                  "end": 16418
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/011_judge_b9.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 3338
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b10",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "equality"
+              ],
+              "pieces": [
+                {
+                  "start": 16418,
+                  "end": 16436
+                }
+              ],
+              "children": [
+                {
+                  "id": "b20",
+                  "label": [
+                    "commentary"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16418,
+                      "end": 16421
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "_judged": true
+                },
+                {
+                  "id": "b21",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16421,
+                      "end": 16426
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3,
+                  "verdict": "ok",
+                  "reason": [],
+                  "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/033_judge_b21.json",
+                  "lean": {
+                    "spans": [
+                      {
+                        "file": "lean/MaxSupportKernel.lean",
+                        "start": 1125,
+                        "end": 1238
+                      }
+                    ]
+                  },
+                  "judgedModel": "us.anthropic.claude-opus-4-8",
+                  "judgedMode": "headless",
+                  "_judged": true
+                },
+                {
+                  "id": "b22",
+                  "label": [
+                    "symbol",
+                    "logical",
+                    "equality-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16426,
+                      "end": 16428
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b23",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16428,
+                      "end": 16436
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/012_judge_b10.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1238
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b11",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16436,
+                  "end": 16454
+                }
+              ],
+              "children": [
+                {
+                  "id": "b24",
+                  "label": [
+                    "commentary"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16436,
+                      "end": 16441
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b25",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16441,
+                      "end": 16444
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b26",
+                  "label": [
+                    "symbol",
+                    "non-logical",
+                    "relation-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16444,
+                      "end": 16446
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b27",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16446,
+                      "end": 16454
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/013_judge_b11.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 1484
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b12",
+              "label": [
+                "formula",
+                "compound-formula",
+                "quantified",
+                "universal"
+              ],
+              "pieces": [
+                {
+                  "start": 16454,
+                  "end": 16511
+                }
+              ],
+              "children": [
+                {
+                  "id": "b28",
+                  "label": [
+                    "commentary"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16454,
+                      "end": 16464
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b29",
+                  "label": [
+                    "symbol",
+                    "logical",
+                    "quantifier"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16464,
+                      "end": 16474
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b30",
+                  "label": [
+                    "symbol",
+                    "logical",
+                    "variable-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16474,
+                      "end": 16482
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b31",
+                  "label": [
+                    "formula",
+                    "compound-formula",
+                    "connective",
+                    "conjunction"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16482,
+                      "end": 16511
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/014_judge_b12.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 379
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b13",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16511,
+                  "end": 16564
+                }
+              ],
+              "children": [
+                {
+                  "id": "b32",
+                  "label": [
+                    "commentary"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16511,
+                      "end": 16514
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b33",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16514,
+                      "end": 16540
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b34",
+                  "label": [
+                    "symbol",
+                    "non-logical",
+                    "relation-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16540,
+                      "end": 16556
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b35",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16556,
+                      "end": 16564
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/015_judge_b13.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 1487,
+                    "end": 1852
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b14",
+              "label": [
+                "formula",
+                "atomic-formula",
+                "relation"
+              ],
+              "pieces": [
+                {
+                  "start": 16564,
+                  "end": 16629
+                }
+              ],
+              "children": [
+                {
+                  "id": "b36",
+                  "label": [
+                    "commentary"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16564,
+                      "end": 16583
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b37",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "variable"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16583,
+                      "end": 16585
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b38",
+                  "label": [
+                    "symbol",
+                    "non-logical",
+                    "relation-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16585,
+                      "end": 16597
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b39",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16597,
+                      "end": 16602
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b40",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "variable"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16602,
+                      "end": 16607
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b41",
+                  "label": [
+                    "symbol",
+                    "non-logical",
+                    "relation-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16607,
+                      "end": 16611
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b42",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "constant"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16611,
+                      "end": 16617
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b43",
+                  "label": [
+                    "term",
+                    "atomic-term",
+                    "constant"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16617,
+                      "end": 16620
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b44",
+                  "label": [
+                    "symbol",
+                    "non-logical",
+                    "relation-symbol"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16620,
+                      "end": 16623
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                },
+                {
+                  "id": "b45",
+                  "label": [
+                    "term",
+                    "composite-term",
+                    "function-application"
+                  ],
+                  "pieces": [
+                    {
+                      "start": 16623,
+                      "end": 16629
+                    }
+                  ],
+                  "children": [],
+                  "_depth": 3
+                }
+              ],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/016_judge_b14.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 314,
+                    "end": 2207
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            },
+            {
+              "id": "b15",
+              "label": [
+                "tactic",
+                "discharge"
+              ],
+              "pieces": [
+                {
+                  "start": 16629,
+                  "end": 16673
+                }
+              ],
+              "children": [],
+              "_depth": 2,
+              "verdict": "ok",
+              "reason": [],
+              "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/017_judge_b15.json",
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 2209,
+                    "end": 2280
+                  }
+                ]
+              },
+              "judgedModel": "us.anthropic.claude-opus-4-8",
+              "judgedMode": "headless",
+              "_judged": true,
+              "_split": true
+            }
+          ],
+          "_depth": 1,
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/003_judge_b3.json",
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 314,
+                "end": 2207
+              },
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 2209,
+                "end": 3338
+              }
+            ]
+          },
+          "judgedModel": "us.anthropic.claude-opus-4-8",
+          "judgedMode": "headless",
+          "_judged": true,
+          "_split": true
+        }
+      ],
+      "_depth": 0,
+      "verdict": "ok",
+      "reason": [],
+      "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/000_judge_b1.json",
+      "lean": {
+        "spans": [
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 2209,
+            "end": 2280
+          },
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 314,
+            "end": 379
+          }
+        ]
+      },
+      "judgedModel": "us.anthropic.claude-opus-4-8",
+      "judgedMode": "headless",
+      "_judged": true,
+      "_split": true
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

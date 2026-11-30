@@ -1,0 +1,189 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "organizer-section"
+      ],
+      "pieces": [
+        {
+          "start": 15739,
+          "end": 16045
+        }
+      ],
+      "children": [
+        {
+          "id": "b2",
+          "label": [
+            "commentary"
+          ],
+          "pieces": [
+            {
+              "start": 15739,
+              "end": 15897
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "b3",
+          "label": [
+            "definition"
+          ],
+          "pieces": [
+            {
+              "start": 15897,
+              "end": 16045
+            }
+          ],
+          "children": [
+            {
+              "id": "b4",
+              "label": [
+                "conditions"
+              ],
+              "pieces": [
+                {
+                  "start": 15897,
+                  "end": 15919
+                },
+                {
+                  "start": 15949,
+                  "end": 15957
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/004_judge_b4.json"
+            },
+            {
+              "id": "b5",
+              "label": [
+                "inputs"
+              ],
+              "pieces": [
+                {
+                  "start": 15919,
+                  "end": 15927
+                },
+                {
+                  "start": 15947,
+                  "end": 15949
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/005_judge_b5.json"
+            },
+            {
+              "id": "b6",
+              "label": [
+                "name"
+              ],
+              "pieces": [
+                {
+                  "start": 15927,
+                  "end": 15947
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/006_judge_b6.json"
+            },
+            {
+              "id": "b7",
+              "label": [
+                "body",
+                "formula",
+                "compound-formula",
+                "quantified",
+                "universal"
+              ],
+              "pieces": [
+                {
+                  "start": 15957,
+                  "end": 16011
+                }
+              ],
+              "children": [],
+              "verdict": "ok",
+              "reason": [],
+              "lean": {
+                "spans": [
+                  {
+                    "file": "lean/MaxSupportKernel.lean",
+                    "start": 218,
+                    "end": 312
+                  }
+                ]
+              },
+              "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/007_judge_b7.json"
+            },
+            {
+              "id": "b8",
+              "label": [
+                "commentary"
+              ],
+              "pieces": [
+                {
+                  "start": 16011,
+                  "end": 16045
+                }
+              ],
+              "children": []
+            }
+          ],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 218,
+                "end": 312
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/002_judge_b3.json"
+        }
+      ],
+      "verdict": "ok",
+      "reason": [],
+      "transcript": "findings/runs/2026-11-29T01-51-46-504Z_us-anthropic-claude-opus-4-8_headless_focus-b25_3ob1/transcripts/000_judge_b1.json"
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

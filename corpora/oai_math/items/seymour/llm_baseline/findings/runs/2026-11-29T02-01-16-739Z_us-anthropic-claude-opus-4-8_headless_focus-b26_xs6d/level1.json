@@ -1,0 +1,94 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "theorem"
+      ],
+      "pieces": [
+        {
+          "start": 16045,
+          "end": 16673
+        }
+      ],
+      "children": [
+        {
+          "id": "b2",
+          "label": [
+            "statement"
+          ],
+          "pieces": [
+            {
+              "start": 16045,
+              "end": 16301
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 3340,
+                "end": 3772
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/002_judge_b2.json"
+        },
+        {
+          "id": "b3",
+          "label": [
+            "proof"
+          ],
+          "pieces": [
+            {
+              "start": 16301,
+              "end": 16673
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "lean": {
+            "spans": [
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 314,
+                "end": 2207
+              },
+              {
+                "file": "lean/MaxSupportKernel.lean",
+                "start": 2209,
+                "end": 3338
+              }
+            ]
+          },
+          "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/003_judge_b3.json"
+        }
+      ],
+      "verdict": "ok",
+      "reason": [],
+      "lean": {
+        "spans": [
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 2209,
+            "end": 2280
+          },
+          {
+            "file": "lean/MaxSupportKernel.lean",
+            "start": 314,
+            "end": 379
+          }
+        ]
+      },
+      "transcript": "findings/runs/2026-11-29T02-01-16-739Z_us-anthropic-claude-opus-4-8_headless_focus-b26_xs6d/transcripts/000_judge_b1.json"
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

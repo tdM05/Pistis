@@ -1,0 +1,154 @@
+{
+  "id": "root",
+  "pieces": [],
+  "children": [
+    {
+      "id": "b1",
+      "label": [
+        "organizer-section"
+      ],
+      "pieces": [
+        {
+          "start": 0,
+          "end": 39719
+        }
+      ],
+      "children": [
+        {
+          "id": "b2",
+          "label": [
+            "commentary"
+          ],
+          "pieces": [
+            {
+              "start": 0,
+              "end": 299
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "b3",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 299,
+              "end": 6552
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/002_judge_b3.json"
+        },
+        {
+          "id": "b4",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 6552,
+              "end": 14531
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/003_judge_b4.json"
+        },
+        {
+          "id": "b5",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 14531,
+              "end": 27401
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/004_judge_b5.json"
+        },
+        {
+          "id": "b6",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 27401,
+              "end": 32029
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/005_judge_b6.json"
+        },
+        {
+          "id": "b7",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 32029,
+              "end": 34204
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/006_judge_b7.json"
+        },
+        {
+          "id": "b8",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 34204,
+              "end": 36326
+            }
+          ],
+          "children": [],
+          "verdict": "notok",
+          "reason": [
+            {
+              "text": "Section 6's Corollary 6.1 — its three directed-cycle/degree consequences (d+(v)≤|Z(v)| and n−1≥2d+(v)+d−(v) for triangle-free D; δ±≥n/3 forcing a directed 3-cycle; and n≥3r+1 in the regular girth-four case) — is nowhere formalized, as the Lean ends at Theorem 1.1 (exists_goodVertex) with no notion of directed 3-cycles, girth, in/out-degree thresholds, or non-neighbors.",
+              "file": "lean/Main.lean",
+              "start": 288,
+              "end": 384
+            }
+          ],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/007_judge_b8.json"
+        },
+        {
+          "id": "b9",
+          "label": [
+            "organizer-section"
+          ],
+          "pieces": [
+            {
+              "start": 36326,
+              "end": 39719
+            }
+          ],
+          "children": [],
+          "verdict": "ok",
+          "reason": [],
+          "transcript": "findings/runs/2026-11-28T22-17-45-497Z_us-anthropic-claude-opus-4-8_agentic_fhgf/transcripts/008_judge_b9.json"
+        }
+      ]
+    }
+  ],
+  "links": [],
+  "lean": {}
+}

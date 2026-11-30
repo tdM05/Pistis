@@ -1,0 +1,37 @@
+{
+  "model": "us.anthropic.claude-opus-4-8",
+  "mode": "headless",
+  "leanBuild": false,
+  "commit": "0b2577cacd036e393d377532c2eb6a760c17b72f",
+  "dirty": true,
+  "runTs": "2026-11-29T00-06-02-843Z",
+  "builtLevel": 2,
+  "updated": "2026-11-29T00:19:39.392Z",
+  "calls": 30,
+  "levels": {
+    "0": {
+      "leaves": 1,
+      "verdicts": {
+        "ok": 1
+      },
+      "faithErrors": 0
+    },
+    "1": {
+      "leaves": 7,
+      "verdicts": {
+        "ok": 5,
+        "notok": 2
+      },
+      "faithErrors": 2
+    },
+    "2": {
+      "leaves": 12,
+      "verdicts": {
+        "ok": 10,
+        "notok": 2
+      },
+      "faithErrors": 2
+    }
+  },
+  "failures": []
+}

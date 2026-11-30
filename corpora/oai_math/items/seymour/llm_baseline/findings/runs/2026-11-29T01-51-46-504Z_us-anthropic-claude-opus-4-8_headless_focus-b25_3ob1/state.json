@@ -1,0 +1,56 @@
+{
+  "model": "us.anthropic.claude-opus-4-8",
+  "mode": "headless",
+  "leanBuild": false,
+  "commit": "70aaf8485f468fec4d4038993eb08b7b46c3d6b0",
+  "dirty": true,
+  "seed": {
+    "fromRun": "2026-11-28T23-55-01-080Z_us-anthropic-claude-opus-4-8_headless_zz69",
+    "box": "b25",
+    "fromCommit": "0b2577cacd036e393d377532c2eb6a760c17b72f",
+    "fromLabel": "commentary",
+    "asLabel": "organizer-section"
+  },
+  "runTs": "2026-11-29T02-42-43-216Z",
+  "builtLevel": 4,
+  "updated": "2026-11-29T02:42:43.463Z",
+  "calls": 21,
+  "levels": {
+    "0": {
+      "leaves": 1,
+      "verdicts": {
+        "ok": 1
+      },
+      "faithErrors": 0
+    },
+    "1": {
+      "leaves": 1,
+      "verdicts": {
+        "ok": 1
+      },
+      "faithErrors": 0
+    },
+    "2": {
+      "leaves": 4,
+      "verdicts": {
+        "ok": 4
+      },
+      "faithErrors": 0
+    },
+    "3": {
+      "leaves": 6,
+      "verdicts": {
+        "ok": 6
+      },
+      "faithErrors": 0
+    },
+    "4": {
+      "leaves": 7,
+      "verdicts": {
+        "ok": 7
+      },
+      "faithErrors": 0
+    }
+  },
+  "failures": []
+}
